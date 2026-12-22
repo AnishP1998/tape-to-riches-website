@@ -230,9 +230,15 @@ export async function start(canvas, haak) {
 
   // ---------- het scherm van de computer ----------
   const schermMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), scherm = new T.Mesh(new T.PlaneGeometry(.632, .3555), schermMat);
+  // op een telefoon kun je over het scherm vegen: twee plaatjes naast elkaar, uSchuif = hoever je naar het volgende (+) of vorige (-) bent
+  const veegMat = document.documentElement.classList.contains('raak') ? new T.ShaderMaterial({ uniforms: { uNu: { value: null }, uBuur: { value: null }, uSchuif: { value: 0 }, uHeeft: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'uniform sampler2D uNu,uBuur; uniform float uSchuif,uHeeft; varying vec2 vUv; void main(){ float x=vUv.x+uSchuif*1.03; vec3 k=vec3(.05,.13,.15); if(x>=0.&&x<=1.) k=texture2D(uNu,vec2(x,vUv.y)).rgb; else { x+=x<0.?1.03:-1.03; if(uHeeft>.5&&x>=0.&&x<=1.) k=texture2D(uBuur,vec2(x,vUv.y)).rgb; } gl_FragColor=vec4(k,1.); }' }) : null;
   scherm.position.copy(V(-3.3, 1.1, -2.712)); scherm.rotation.y = Math.PI; wereld.add(scherm);
   const lader = new T.TextureLoader(), platen = {};
-  const toon = async url => { toon.nu = url; const t = platen[url] ??= await lader.loadAsync(url); t.colorSpace = T.LinearSRGBColorSpace; t.anisotropy = 4; if (toon.nu === url) { schermMat.map = t; schermMat.needsUpdate = true; } };
+  const laad = async url => { const t = platen[url] ??= await lader.loadAsync(url); t.colorSpace = T.LinearSRGBColorSpace; t.anisotropy = 4; return t; };
+  const schuif = (x, url) => { if (!veegMat) return; const u = veegMat.uniforms; u.uSchuif.value = x; if (!url) return; const t = platen[url]; u.uHeeft.value = t ? 1 : 0; if (t) u.uBuur.value = t; else laad(url); };
+  const toon = async url => { toon.nu = url; const t = platen[url] ??= await lader.loadAsync(url); t.colorSpace = T.LinearSRGBColorSpace; t.anisotropy = 4; if (toon.nu === url) { schermMat.map = t; schermMat.needsUpdate = true; if (veegMat) { veegMat.uniforms.uNu.value = t; veegMat.uniforms.uSchuif.value = 0; scherm.material = veegMat; } } };
 
   // ---------- de hal met de pakketberg ----------
   const hal = new T.Group(), hv = new T.Group(); wereld.add(hal);
@@ -300,7 +306,8 @@ export async function start(canvas, haak) {
   const aanraak = document.documentElement.classList.contains('raak'); let s = 0, doel = 0, tijd = 0, wasS = 0, vaart = 0, opRit = false; const o1 = new T.Vector3(), k1 = new T.Vector3(), o2 = new T.Vector3(), k2 = new T.Vector3(); let staand = false;
   const maat = () => { const b = canvas.clientWidth, h = canvas.clientHeight; if (!b || !h) return; gl.setSize(b, h, false); cam.aspect = b / h; staand = b / h < .85; gl.getDrawingBufferSize(licht.uMaat.value); };
   new ResizeObserver(maat).observe(canvas); maat();
-  const beeld = (i, o, k) => { const b = staand && BEELD[i].t ? { ...BEELD[i], ...BEELD[i].t } : BEELD[i]; o.copy(V(...b.o)); k.copy(V(...b.k)); return b.h; };
+  const beeld = (i, o, k) => { const b = staand && BEELD[i].t ? { ...BEELD[i], ...BEELD[i].t } : BEELD[i]; if (i === 8 && staand && klaar.vrij) b.o = [-3.3, 1.17, -1.62];   // dichter op het scherm, want daar veeg je over
+    o.copy(V(...b.o)); k.copy(V(...b.k)); return b.h; };
 
   function zetAlles(dt) {
     // tijd van de dag
@@ -518,7 +525,7 @@ export async function start(canvas, haak) {
     hand.werk(dt);
   }
 
-  const klaar = { vrij: 0, hand, doos, doos2, zet(x) { if (Math.abs(x - doel) > 1.5) s = x; doel = x; }, spring(x) { doel = s = x; }, kies, jaag, toon, trek, vlug() { haast = true; }, get s() { return s; }, wereld, cam, gl,
+  const klaar = { vrij: 0, hand, doos, doos2, zet(x) { if (Math.abs(x - doel) > 1.5) s = x; doel = x; }, spring(x) { doel = s = x; }, kies, jaag, toon, schuif, laad, trek, vlug() { haast = true; }, get s() { return s; }, wereld, cam, gl,
     teken(dt = .016) {
       tijd += dt; const stap = doel - s, weg = Math.abs(stap), heen = stap > 0, glad = 1 - Math.exp(-dt * 7);
       // over de band en door de nacht: altijd in hetzelfde rustige tempo, hoe hard je ook scrolt

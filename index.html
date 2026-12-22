@@ -72,6 +72,9 @@ main{position:relative;z-index:2;pointer-events:none}
 .raak .stop{height:100svh;margin-top:0;scroll-snap-align:start;scroll-snap-stop:always}
 .raak #later,.raak #nieuws{margin-top:0}
 .raak footer.voet{scroll-snap-align:end}
+.raak #beeld,.raak .tekst{touch-action:pan-y pinch-zoom}   /* opzij vegen is van ons: zo blader je op het computerscherm */
+.raak .hint i{rotate:225deg;margin-top:8px;animation-name:wipop}   /* je veegt omhoog, dus de pijl wijst omhoog */
+.alleen-raak{display:none}.raak .alleen-raak{display:inline}
 .rijdt{touch-action:none}   /* tijdens de rit over de band staat het scrollen vast */
 .raak #beeld{bottom:auto;height:100lvh}   /* vaste hoogte, zodat het beeld niet verspringt als de adresbalk in- of uitschuift */
 @media(prefers-reduced-motion:reduce){.tekst>*,.tekst h2 span{transition:none;transform:none!important}.hint i,.ook details p{animation:none}}
@@ -144,13 +147,12 @@ footer.voet .aloo-credit{opacity:1!important}
   .tekst .prijs{font-size:15px;margin:14px 0 0}
   .tekst .zeg{margin:12px 0 0!important}.tekst .zeg:empty{display:none}
   .tekst .hint{font-size:16px;margin-top:20px!important}
-  .raak .hint i{rotate:225deg;margin-top:8px;animation-name:wipop}   /* je veegt omhoog, dus de pijl wijst omhoog */
   .ook summary{padding-block:9px}.ook summary::before{top:14px}.ook details p{margin-bottom:.2em!important}
   footer.voet .logo{display:none}
   #evening .blader{margin-top:4px}#onderschrift{margin:-50px 0 0 124px!important;min-height:50px!important;display:flex;align-items:center}
   .ook{min-height:0}.ook li{margin-bottom:0}.ook details summary span{display:none!important}
   #nieuws .brief{flex-wrap:nowrap;width:100%}#nieuws .brief input{flex:1 1 0;padding:0 12px}#nieuws .brief .knop{margin:0;padding-inline:1em}
-  .plat #beeld{height:calc(var(--vrij,45vh) + 20px)}
+  .plat #beeld{height:calc(var(--vrij,45vh) + 20px)}.plat #beeld::after{bottom:-2px}
 }
 @media(max-width:900px) and (max-aspect-ratio:85/100) and (max-height:600px){   /* kleine telefoon: meer beeld, minder tekst */
   #top .meer{display:none}.tekst .logo{width:min(200px,54vw)}
@@ -239,7 +241,7 @@ footer.voet .aloo-credit{opacity:1!important}
 
 <section class="stop" id="evening"><div class="tekst">
   <h2>After closing</h2>
-  <p>See what the day paid. Then decide what to buy next.</p>
+  <p>See what the day paid. Then decide what to buy next. <b class="doe alleen-raak">Swipe the screen left or right.</b></p>
   <p class="meer">Buy sneakers, gloves, a faster tape machine, or a can of Panic Pigeon to run longer. Your scrapbook is waiting on the bench for its first sticker.</p>
   <div class="blader"><button class="pijl" id="vorige" type="button" aria-label="Previous picture">‹</button><button class="pijl" id="volgende" type="button" aria-label="Next picture">›</button></div>
   <p class="zeg" id="onderschrift" aria-live="polite" style="margin-top:12px;min-height:1.5em"></p>
@@ -399,8 +401,34 @@ if (!raak) {
 // het computerscherm
 const schermen = [...$('schermen').content.children].filter(e => !e.hidden); let sch = 0;
 let bladerT = 0; const blader = d => { sch = (sch + d + schermen.length) % schermen.length; const e = schermen[sch]; $('onderschrift').textContent = e.textContent; wereld?.toon(new URL(e.dataset.b, location.href).href); if (wortel.classList.contains('plat')) $('beeld').style.backgroundImage = `url(${e.dataset.b})`; };
-$('vorige').onclick = () => { bladerT = -1; blader(-1); }; $('volgende').onclick = () => { bladerT = -1; blader(1); };
-setInterval(() => { if (bladerT >= 0 && Math.round(wereld ? wereld.s : was) === 8 && !document.hidden && ++bladerT % 4 === 0) blader(1); }, 1000);   // bladert zelf verder tot jij het overneemt
+// op een telefoon schuift het scherm mee met je vinger
+let schuifX = 0, schuifB = 0, schuifKant = 0; const adres = d => new URL(schermen[(sch + d + schermen.length) % schermen.length].dataset.b, location.href).href;
+const zetSchuif = x => { schuifX = x; wereld?.schuif(x, x ? adres(Math.sign(x)) : null); };
+const klaarSchuif = () => { if (!schuifB) return; cancelAnimationFrame(schuifB); schuifB = 0; schuifX = 0; if (schuifKant) blader(schuifKant); else zetSchuif(0); };
+const schuifNaar = naar => {                                                              // 1 = volgende, -1 = vorige, 0 = terugveren
+  klaarSchuif(); if (!raak || !wereld || matchMedia('(prefers-reduced-motion: reduce)').matches) { zetSchuif(0); if (naar) blader(naar); return; }
+  const van = schuifX, duur = 140 + 200 * Math.abs(naar - van); let t0 = 0; schuifKant = naar;
+  const stap = t => { t0 ||= t; const u = Math.min(1, (t - t0) / duur); if (u >= 1) return klaarSchuif(); zetSchuif(van + (naar - van) * (1 - (1 - u) ** 3)); schuifB = requestAnimationFrame(stap); };
+  schuifB = requestAnimationFrame(stap);
+};
+if (raak) {
+  let start = null;
+  const los = afgebroken => { if (!start) return; const b = start; start = null; if (b.kant !== 'x') return; const snel = b.v; schuifNaar(!afgebroken && (Math.abs(b.f) > .25 || Math.abs(snel) > .35 && Math.sign(snel) === Math.sign(b.f)) ? Math.sign(b.f) : 0); };
+  addEventListener('touchstart', e => {
+    if (start) return los(true); if (e.touches.length > 1 || rijdt || e.target.closest('a,button,.kop') || Math.abs((wereld ? wereld.s : plek()) - 8) > .15) return;
+    klaarSchuif(); const { clientX: x, clientY: y } = e.touches[0]; start = { x, y, kant: '', f: 0, v: 0, lx: x, lt: e.timeStamp }; for (const d of [-1, 1]) wereld?.laad(adres(d));
+  }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (!start) return; const { clientX: x, clientY: y } = e.touches[0], dx = x - start.x, dy = y - start.y;
+    if (!start.kant) { if (Math.hypot(dx, dy) < 8) return; start.kant = Math.abs(dx) > Math.abs(dy) * 1.1 ? 'x' : 'y'; if (start.kant === 'x') bladerT = -1; }
+    if (start.kant !== 'x') return; const dt = Math.max(1, e.timeStamp - start.lt); start.v = start.v * .5 - (x - start.lx) / dt * .5; start.lx = x; start.lt = e.timeStamp;
+    start.f = Math.max(-1, Math.min(1, -dx / Math.min(420, innerWidth * .62))); if (wereld) zetSchuif(start.f || .0001);
+  }, { passive: true });
+  addEventListener('touchend', () => los(false), { passive: true }); addEventListener('touchcancel', () => los(true), { passive: true });
+}
+const verder1 = d => raak ? schuifNaar(d) : blader(d);
+$('vorige').onclick = () => { bladerT = -1; verder1(-1); }; $('volgende').onclick = () => { bladerT = -1; verder1(1); };
+setInterval(() => { if (bladerT >= 0 && Math.round(wereld ? wereld.s : was) === 8 && !document.hidden && ++bladerT % 4 === 0) verder1(1); }, 1000);   // bladert zelf verder tot jij het overneemt
  $('onderschrift').textContent = schermen[0].textContent;
 
 $('verras').onclick = () => { if (!wereld) return; let n; do n = Math.floor(Math.random() * 8); while (n === $('verras').n); $('verras').n = n; wereld.kies(n); };
