@@ -297,7 +297,7 @@ export async function start(canvas, haak) {
   let weg = 0, rolt = 0, qT = 0, q = 0, straks = null, t2 = 0, t4 = 0, t6 = 0, t9 = 0, joyceF = 1, huppel = -9, hint = -9, hintNr = 0, volg = 0, klok = 0, vastNog = 0, hangt = 0, ronde = -1;
 
   // ---------- elke tel tekenen ----------
-  const aanraak = document.documentElement.classList.contains('raak'); let s = 0, doel = 0, tijd = 0, wasS = 0; const o1 = new T.Vector3(), k1 = new T.Vector3(), o2 = new T.Vector3(), k2 = new T.Vector3(); let staand = false;
+  const aanraak = document.documentElement.classList.contains('raak'); let s = 0, doel = 0, tijd = 0, wasS = 0, vaart = 0, opRit = false; const o1 = new T.Vector3(), k1 = new T.Vector3(), o2 = new T.Vector3(), k2 = new T.Vector3(); let staand = false;
   const maat = () => { const b = canvas.clientWidth, h = canvas.clientHeight; if (!b || !h) return; gl.setSize(b, h, false); cam.aspect = b / h; staand = b / h < .85; gl.getDrawingBufferSize(licht.uMaat.value); };
   new ResizeObserver(maat).observe(canvas); maat();
   const beeld = (i, o, k) => { const b = staand && BEELD[i].t ? { ...BEELD[i], ...BEELD[i].t } : BEELD[i]; o.copy(V(...b.o)); k.copy(V(...b.k)); return b.h; };
@@ -516,16 +516,23 @@ export async function start(canvas, haak) {
     hand.werk(dt);
   }
 
-  const klaar = { hand, doos, doos2, zet(x) { doel = x; }, spring(x) { doel = s = x; }, kies, jaag, toon, trek, vlug() { haast = true; }, get s() { return s; }, wereld, cam, gl,
-    teken(dt = .016) { tijd += dt; const stap = doel - s; const rem = !aanraak || stap < 0 ? 99 : (s > 8.02 && s < 8.95 ? .17 : s > 9.03 && s < 9.95 ? .36 : 2.4) * (stap > 1.05 ? 4 : 1);      // telefoon: jij scrolt, de camera rijdt op zijn eigen tempo
-      s = Math.abs(stap) > 2.2 || rustig ? doel : s + Math.min(rem * dt, stap * (1 - Math.exp(-dt * 7))); if (Math.abs(doel - s) < .0005) s = doel; zetAlles(dt); camera(dt); metHanden(dt); wasS = s; haak.stap?.(s); gl.render(wereld, cam); } };
+  const klaar = { hand, doos, doos2, zet(x) { if (Math.abs(x - doel) > 1.5) s = x; doel = x; }, spring(x) { doel = s = x; }, kies, jaag, toon, trek, vlug() { haast = true; }, get s() { return s; }, wereld, cam, gl,
+    teken(dt = .016) {
+      tijd += dt; const stap = doel - s, weg = Math.abs(stap), heen = stap > 0, glad = 1 - Math.exp(-dt * 7);
+      // over de band en door de nacht: altijd in hetzelfde rustige tempo, hoe hard je ook scrolt
+      const tempo = rustig || !weg ? 0 : heen ? (s >= 8 && s < (doel > 9.02 ? 9 : 8.97) ? .19 : s >= 9 && s < 9.97 ? .4 : 0) : s > 8.03 && s <= 10 ? .62 : 0;
+      vaart = tempo ? vaart + (tempo - vaart) * (1 - Math.exp(-dt * 3.5)) : 0;
+      if (tempo && weg > .25) { if (!opRit) haak.rit?.(opRit = true); } else if (opRit && (!tempo || weg < .04)) haak.rit?.(opRit = false);
+      let zet = Math.min(weg * glad, tempo ? vaart * dt : (aanraak ? 2.4 * (weg > 1.05 ? 4 : 1) : 99) * dt);
+      if (!tempo && !rustig) { const grens = heen ? [8, 9].find(g => s < g && s + zet > g) : s > 10 ? 10 : 0; if (grens) zet = Math.abs(grens - s); }      // niet over het begin van de rit heen schieten
+      s = rustig ? doel : s + Math.sign(stap) * zet; if (Math.abs(doel - s) < .0005) s = doel; zetAlles(dt); camera(dt); metHanden(dt); wasS = s; haak.stap?.(s); gl.render(wereld, cam); } };
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); loopt = false; haak.kapot?.(); });
-  let vorig = 0, loopt = true, traag = .016, beelden = 0, scherp = gl.getPixelRatio();
+  let wees = null, vorig = 0, loopt = true, traag = .016, beelden = 0, scherp = gl.getPixelRatio();
   document.addEventListener('visibilitychange', () => { vorig = 0; });
   gl.setAnimationLoop(t => {
     if (!loopt) return; const dt = vorig ? Math.min(.05, (t - vorig) / 1000) : .016; vorig = t;
-    const nu = !telefoon && s < 1.45 ? raak(pakbaar.slice(0, 8)) || null : null;
-    if (nu !== zweeft) { zweeft?.traverse(m => m.isMesh && (m.material = warm)); nu?.traverse(m => m.isMesh && (m.material = licht2)); zweeft = nu; document.body.style.cursor = nu ? 'pointer' : ''; }
+    const wijst = !telefoon && s < 1.45 ? raak(pakbaar.slice(0, 8)) || null : null, nu = wijst || (s > .5 && s < 1.1 && q === 0 && tijd - hint < .7 ? pakbaar[hintNr] : null);      // het product dat opwipt licht op
+    if (nu !== zweeft) { zweeft?.traverse(m => m.isMesh && (m.material = warm)); nu?.traverse(m => m.isMesh && (m.material = licht2)); zweeft = nu; } if (wijst !== wees) { wees = wijst; document.body.style.cursor = wijst ? 'pointer' : ''; }
     klaar.teken(dt);
     // hapert het, dan een stapje minder scherp
     traag += (dt - traag) * .04; if (++beelden > 70 && traag > .029 && scherp > .7) { scherp *= .8; gl.setPixelRatio(scherp); maat(); beelden = 0; traag = .016; }

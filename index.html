@@ -72,10 +72,11 @@ main{position:relative;z-index:2;pointer-events:none}
 .raak .stop{height:100svh;margin-top:0;scroll-snap-align:start;scroll-snap-stop:always}
 .raak #later,.raak #nieuws{margin-top:0}
 .raak footer.voet{scroll-snap-align:end}
+.rijdt{touch-action:none}   /* tijdens de rit over de band staat het scrollen vast */
 .raak #beeld{bottom:auto;height:100lvh}   /* vaste hoogte, zodat het beeld niet verspringt als de adresbalk in- of uitschuift */
 @media(prefers-reduced-motion:reduce){.tekst>*,.tekst h2 span{transition:none;transform:none!important}.hint i{animation:none}}
 .zeg{min-height:3em}
-.zeg b{color:var(--geel)}
+.zeg b,.doe{color:var(--geel)}
 .blader{display:flex;align-items:center;gap:12px}
 .blader .pijl{color:var(--inkt)}
 .ook{list-style:none;margin:6px 0 0;padding:0}
@@ -140,21 +141,23 @@ footer.voet .aloo-credit{opacity:1!important}
   <p class="meer">It's you, a shelf of odd products and a clock on the wall. And a pigeon. Nobody hired the pigeon.</p>
   <a class="knop geel" href="#pick">Step inside</a>
   <p class="prijs">Coming soon to Steam · PC · $4.99</p>
-  <p class="hint"><i></i>Scroll to walk in</p>
+  <p class="hint"><i></i><span><span class="veeg">Scroll</span> to walk in</span></p>
 </div></section>
 
 <section class="stop" id="pick"><div class="tekst">
   <h2>Pick something</h2>
-  <p>This is your shelf. <span data-drie>Go on, tap a product.</span></p>
+  <p>This is your shelf. <b class="doe" data-drie><span class="tik">Click</span> a product to pick it.</b></p>
   <p class="meer">You decide what goes where. Keep the busy stuff near the bench and you walk less. After closing you can swap everything around, because tomorrow people want something else.</p>
   <button class="knop geel" id="verras" data-drie type="button">Surprise me</button>
   <p class="zeg" id="gekozen" aria-live="polite" style="margin-top:18px"></p>
+  <p class="hint"><i></i><span><span class="veeg">Scroll</span> to pack it</span></p>
 </div></section>
 
 <section class="stop" id="pack"><div class="tekst">
   <h2>In the box</h2>
   <p>Right product, right order, before the clock runs out.</p>
   <p class="meer">Rush orders pay double, if you're quick. Sneakers make you faster. With gloves you carry more at once.</p>
+  <p class="hint"><i></i><span><span class="veeg">Scroll</span> to keep going</span></p>
 </div></section>
 
 <section class="stop" id="pigeon"><div class="tekst">
@@ -163,6 +166,7 @@ footer.voet .aloo-credit{opacity:1!important}
   <p class="meer">It waits until you're at the shelf, then helps itself. Only the teapot is too heavy. It did try.</p>
   <button class="knop geel" id="shoo" data-drie type="button">Shoo!</button>
   <p class="zeg" id="weg" aria-live="polite" style="margin-top:18px"></p>
+  <p class="hint"><i></i><span><span class="veeg">Scroll</span> to tape the box</span></p>
 </div></section>
 
 <section class="stop" id="tape"><div class="tekst">
@@ -171,6 +175,7 @@ footer.voet .aloo-credit{opacity:1!important}
   <p class="meer">Pull the tape, print the label, put it on the conveyor. That's one. The next order is already waiting, and some days come with a lot of candles.</p>
   <button class="knop geel" id="vlug" data-drie type="button">Faster!</button>
   <p class="zeg" id="geteld" aria-live="polite" style="margin-top:18px"></p>
+  <p class="hint"><i></i><span><span class="veeg">Scroll</span> to get a robot</span></p>
 </div></section>
 
 <section class="stop" id="robot"><div class="tekst">
@@ -179,18 +184,21 @@ footer.voet .aloo-credit{opacity:1!important}
   <p class="meer">Then it's you, the box and a good pull. Orange light? Give it a quick check and it won't come to that. Usually.</p>
   <button class="knop geel" id="trek" data-drie type="button">Pull!</button>
   <p class="zeg" id="los" aria-live="polite" style="margin-top:18px"></p>
+  <p class="hint"><i></i><span><span class="veeg">Scroll</span> to get some help</span></p>
 </div></section>
 
 <section class="stop" id="help"><div class="tekst">
   <h2>Hire help</h2>
   <p>Joyce picks, packs and tapes next to you. She wants her wage every day, and sometimes a day off.</p>
   <p class="meer">She has her own table, so your bench stays yours. You pass her orders and she gets on with it. And when the pigeon comes in, she shouts.</p>
+  <p class="hint"><i></i><span><span class="veeg">Scroll</span> to make more room</span></p>
 </div></section>
 
 <section class="stop" id="wall"><div class="tekst">
   <h2>Knock out a wall</h2>
   <p>More room, more shelves, more orders.</p>
   <p class="meer">You start with one small room. Save your coins, and one morning the wall is gone. Then you start saving for the next one.</p>
+  <p class="hint"><i></i><span><span class="veeg">Scroll</span> to close for the day</span></p>
 </div></section>
 
 <section class="stop" id="evening"><div class="tekst">
@@ -199,6 +207,7 @@ footer.voet .aloo-credit{opacity:1!important}
   <p class="meer">Buy sneakers, gloves, a faster tape machine, or a can of Panic Pigeon to run longer. Your scrapbook is waiting on the bench for its first sticker.</p>
   <div class="blader"><button class="pijl" id="vorige" type="button" aria-label="Previous picture">‹</button><button class="pijl" id="volgende" type="button" aria-label="Next picture">›</button></div>
   <p class="zeg" id="onderschrift" aria-live="polite" style="margin-top:12px;min-height:1.5em"></p>
+  <p class="hint"><i></i><span><span class="veeg">Scroll</span> to ride the conveyor</span></p>
 </div></section>
 
 <section class="stop" id="later"><div class="tekst">
@@ -211,6 +220,7 @@ footer.voet .aloo-credit{opacity:1!important}
     <li><b>More colleagues</b> A second and a third pair of hands.</li>
     <li><b>A grab arm</b> It takes products off the shelf for you.</li>
   </ul>
+  <p class="hint"><i></i><span><span class="veeg">Scroll</span> to the next morning</span></p>
 </div></section>
 
 <section class="stop kort" id="nieuws"><div class="tekst">
@@ -242,6 +252,7 @@ footer.voet .aloo-credit{opacity:1!important}
 const $ = id => document.getElementById(id), stops = [...document.querySelectorAll('.stop')], kop = document.querySelector('.kop'), zwart = $('zwart'), wortel = document.documentElement;
 // waar ben je? Heel getal = de tekst van dat blok staat stil; ertussen loop je naar het volgende
 const raak = matchMedia('(pointer:coarse)').matches || location.search.includes('raak'); wortel.classList.toggle('raak', raak);
+if (raak) { for (const e of document.querySelectorAll('.veeg')) e.textContent = 'Swipe up'; for (const e of document.querySelectorAll('.tik')) e.textContent = 'Tap'; }
 let maten = [], hoog = 1;
 const meet = () => { hoog = innerHeight; maten = stops.map(e => { const t = e.getBoundingClientRect().top + scrollY; return [t, t + e.offsetHeight - hoog]; }); };
 const plek = () => {
@@ -252,9 +263,15 @@ const plek = () => {
   if (y >= a || i === 0) return i - w + 2 * w * Math.min(1, Math.max(0, (y - a) / Math.max(1, b - a)));
   const v = maten[i - 1][1]; return i - 1 + w + (1 - 2 * w) * (y - v) / Math.max(1, a - v);
 };
-let wereld = null, was = -1;
-const toonTekst = s => {                                                                  // op een telefoon wacht de tekst tot de camera er ook is
-  stops.forEach((e, i) => { const d = Math.max(Math.abs(s - i), raak && wereld ? Math.abs(wereld.s - i) : 0), o = Math.min(1, Math.max(0, 1.9 - d * 4.2)).toFixed(3); if (e.op === o) return; e.op = o; e.classList.toggle('aan', d < .4); e.style.setProperty('--op', o); e.firstElementChild.inert = o < .05; });
+let wereld = null, was = -1, rijdt = false, rijTijd = 0;
+const houTegen = e => e.cancelable && e.preventDefault(), toetsen = e => [' ', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'End', 'Home'].includes(e.key) && e.preventDefault();
+const slot = aan => {                                                                     // de rit is van ons: tot hij klaar is, kun je er niet doorheen scrollen
+  if (aan === rijdt) return; rijdt = aan; clearTimeout(rijTijd); wortel.classList.toggle('rijdt', aan);
+  const f = aan ? addEventListener : removeEventListener; if (raak) f('touchmove', houTegen, { passive: false }); f('keydown', toetsen);
+  if (aan) rijTijd = setTimeout(() => slot(false), 9000);                                 // nooit langer vast dan de rit duurt
+};
+const toonTekst = s => {                                                                  // de tekst wacht tot de camera er ook is
+  stops.forEach((e, i) => { const d = Math.max(Math.abs(s - i), wereld ? Math.abs(wereld.s - i) : 0), o = Math.min(1, Math.max(0, 1.9 - d * 4.2)).toFixed(3); if (e.op === o) return; e.op = o; e.classList.toggle('aan', d < .4); e.style.setProperty('--op', o); e.firstElementChild.inert = o < .05; });
 };
 const bij = () => {
   const s = Math.max(0, plek()); kop.classList.toggle('ver', s > .4); toonTekst(s);
@@ -267,7 +284,7 @@ addEventListener('scroll', bij, { passive: true }); addEventListener('resize', (
 // Scrollen met muis of trackpad (een telefoon doet het zelf). Rustig: je loopt vrij rond. Snel (scroll of veeg): je glijdt naar het volgende punt, elke snelle beweging één punt.
 if (!raak) {
   const stil = matchMedia('(prefers-reduced-motion: reduce)').matches, nu = () => performance.now();
-  let y = scrollY, doel = y, v = 0, tocht = null, tijd = .08, glijdt = false, bezig = 0, gezet = y, t0 = 0;
+  let y = scrollY, doel = y, v = 0, tijd = .08, glijdt = false, bezig = 0, gezet = y, t0 = 0;
   const eind = () => Math.max(0, wortel.scrollHeight - innerHeight), klem = x => Math.min(eind(), Math.max(0, x));
   const punten = () => [0, ...maten.slice(1).map(([a, b]) => (a + b) / 2), eind()];
   const volgende = (van, kant) => {
@@ -276,15 +293,11 @@ if (!raak) {
     for (let i = n - 2; i >= 0; i--) if (p[i] < van - Math.min(hoog * .45, (p[i + 1] - p[i]) * .4)) return p[i]; return 0;
   };
   const zet = x => { y = x; scrollTo({ top: x, behavior: 'instant' }); gezet = scrollY; };
-  const los = () => { cancelAnimationFrame(bezig); bezig = 0; glijdt = false; v = 0; tocht = null; };
+  const los = () => { cancelAnimationFrame(bezig); bezig = 0; glijdt = false; v = 0; };
   const bijhouden = () => { if (!bezig || Math.abs(scrollY - gezet) > 3) { los(); y = doel = gezet = scrollY; } };   // toetsen, schuifbalk of menu waren aan zet
   const stap = t => {
     bezig = 0; if (Math.abs(scrollY - gezet) > 3) return los();
     let dt = Math.min(.05, Math.max(.001, (t - t0) / 1000)); t0 = t;
-    if (tocht) {                                                                            // de lange tocht: rustig weg, rustig aankomen
-      tocht.t += dt; const u = Math.min(1, tocht.t / tocht.duur); if (u === 1) { zet(doel); return los(); }
-      zet(tocht.van + (doel - tocht.van) * (u - Math.sin(u * Math.PI * 2) / (Math.PI * 2) * .55)); bezig = requestAnimationFrame(stap); return;
-    }
     const w = 2 / tijd, x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = y - doel, h = (v + w * d) * dt;   // veer zonder naveren
     v = (v - w * h) * e; let n = doel + (d + h) * e;
     if (Math.abs(n - doel) < .4 && Math.abs(v) < 12) { zet(doel); return los(); }
@@ -292,11 +305,11 @@ if (!raak) {
   };
   const ga = () => { if (stil) { zet(doel); return los(); } if (!bezig) { t0 = nu(); bezig = requestAnimationFrame(stap); } };
   const glij = (kant, van = y) => {
-    doel = volgende(glijdt ? doel : van, kant); tijd = .4; glijdt = true; tocht = null;
-    const p = punten(), n = p.indexOf(doel), duur = kant > 0 ? { 9: 6.4, 10: 3 }[n] : 0; if (duur && y > p[n - 1] - hoog * .5) tocht = { van: y, t: 0, duur: duur * Math.max(.35, (doel - y) / (doel - p[n - 1])) };   // over de band, en de nacht door
+    doel = volgende(glijdt ? doel : van, kant); tijd = .4; glijdt = true; const n = punten().indexOf(doel); if (wereld && !stil && (kant > 0 ? n === 9 || n === 10 : n === 8 || n === 9) && Math.abs(wereld.s - n) > .3) slot(true);
     ga();
   };
-  const loop = d => { glijdt = false; tocht = null; tijd = .08; doel = klem(doel + d); ga(); };
+  const tussen = () => { const s = plek(); return s > 8.12 && s < 8.88 || s > 9.12 && s < 9.88; };                       // op de band blijf je niet halverwege staan
+  const loop = d => { glijdt = false; tijd = .08; doel = klem(doel + d); ga(); };
 
   // muiswiel en trackpad; een trackpad rolt na een veeg nog even door, dat telt niet mee
   let laatst = 0, begin = 0, gem = 0, uitrol = false, kantW = 0, venster = [];
@@ -305,12 +318,13 @@ if (!raak) {
     e.preventDefault(); bijhouden();
     const t = nu(), d = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? hoog : 1), kant = Math.sign(d), m = Math.abs(d);
     const nieuw = t - laatst > 140 || kant !== kantW; laatst = t;
+    if (rijdt) { uitrol = true; begin = t; kantW = kant; gem = Math.max(gem, m); return; }             // de rit loopt: wat je nu scrolt telt niet
     if (nieuw) { uitrol = false; venster = []; gem = 0; kantW = kant; }
     else if (uitrol && t - begin > 380 && m > gem * 1.8 + 12) { uitrol = false; venster = []; }                        // opnieuw geveegd terwijl hij nog uitrolt
     gem = gem ? gem * .75 + m * .25 : m;
     if (uitrol) return;
     venster = venster.filter(x => t - x[0] < 100); venster.push([t, m]);
-    if (venster.length > 1 && venster.reduce((a, x) => a + x[1], 0) > 150) { uitrol = true; begin = t; glij(kant); } else if (!glijdt || Math.abs(doel - y) < 40 || kant !== Math.sign(doel - y)) loop(d);
+    if (venster.length > 1 && venster.reduce((a, x) => a + x[1], 0) > 150) { uitrol = true; begin = t; glij(kant); } else if (tussen()) { if (!glijdt) glij(kant); } else if (!glijdt || Math.abs(doel - y) < 40 || kant !== Math.sign(doel - y)) loop(d);
   }, { passive: false });
 
   addEventListener('click', e => e.target.closest('a[href^="#"]') && los(), true);
@@ -325,7 +339,7 @@ setInterval(() => { if (bladerT >= 0 && Math.round(wereld ? wereld.s : was) === 
  $('onderschrift').textContent = schermen[0].textContent;
 
 $('verras').onclick = () => { if (!wereld) return; let n; do n = Math.floor(Math.random() * 8); while (n === $('verras').n); $('verras').n = n; wereld.kies(n); };
-const plat = () => { wereld = null; wortel.classList.remove('klaar'); wortel.classList.add('plat'); was = -1; bij(); };
+const plat = () => { wereld = null; slot(false); wortel.classList.remove('klaar'); wortel.classList.add('plat'); was = -1; bij(); };
 const duifTerug = () => { $('shoo').disabled = false; $('weg').textContent = ''; };
 const jager = () => { $('weg').textContent = 'It dropped it. Nice shout.'; $('shoo').disabled = true; };
 let dozen = 0; const verstuurd = () => { dozen++; const b = document.createElement('b'); b.textContent = dozen === 1 ? '1 box shipped. ' : dozen + ' boxes shipped. '; $('geteld').replaceChildren(b, dozen * 16 + ' coins.'); };
@@ -337,9 +351,9 @@ try {
   const { start } = await import('./3d/magazijn.js');
   wereld = await start(document.querySelector('#beeld canvas'), {
     gekozen: ([, , naam, zeg]) => { const p = $('gekozen'); p.replaceChildren(Object.assign(document.createElement('b'), { textContent: naam + '. ' }), zeg); },
-    weg: jager, terug: duifTerug, verstuurd, vast: v => { $('los').textContent = v ? 'Stuck. Of course.' : 'Loose. It says thanks. Probably.'; }, kapot: () => plat(),
+    weg: jager, terug: duifTerug, verstuurd, rit: slot, vast: v => { $('los').textContent = v ? 'Stuck. Of course.' : 'Loose. It says thanks. Probably.'; }, kapot: () => plat(),
     stap: s => {
-      if (raak) toonTekst(Math.max(0, plek()));
+      toonTekst(Math.max(0, plek()));
       if (s < 2.2 && $('shoo').disabled) duifTerug();
       const nacht = s > 9.2, d = Math.abs(s - (nacht ? 9.5 : 8.56)); zwart.style.opacity = Math.min(1, Math.max(0, 1.7 - d / (nacht ? .11 : .062))).toFixed(3);
       zwart.firstElementChild.textContent = nacht ? 'The next morning.' : 'Some time after launch…'; zwart.firstElementChild.style.opacity = Math.min(1, Math.max(0, 1.9 - d / .05)).toFixed(3);
