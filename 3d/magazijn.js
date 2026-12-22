@@ -292,7 +292,7 @@ export async function start(canvas, haak) {
     else if (s > 2.4 && s < 3.5) { straal.setFromCamera(muis, cam); const m = straal.ray.distanceToPoint(A.copy(duif.position).setY(duif.position.y + .2)); if (m < .28) jaag(); }
   });
   function kies(nr) { if (nr !== gekozen && q > .1) straks = nr; else gekozen = nr; zelf = true; haak.gekozen?.(PRODUCTEN[nr]); }
-  let zit = 0, voorbij = false, landT = -9, haast = false; const trek = () => { if (vastNog <= 0) return false; vastNog = Math.min(vastNog, .7); return true; };
+  let kopDraai = 0, hadVast = 0, zit = 0, voorbij = false, landT = -9, haast = false; const trek = () => { if (vastNog <= 0) return false; vastNog = Math.min(vastNog, .7); return true; };
   function jaag() { if (weggejaagd || s < 2.5) return; weggejaagd = true; wegTijd = tijd; haak.weg?.(); }
   let weg = 0, rolt = 0, qT = 0, q = 0, straks = null, t2 = 0, t4 = 0, t6 = 0, t9 = 0, joyceF = 1, huppel = -9, hint = -9, hintNr = 0, volg = 0, klok = 0, vastNog = 0, hangt = 0, ronde = -1;
 
@@ -337,7 +337,7 @@ export async function start(canvas, haak) {
         duif.speel(stapt ? 'trippelen' : 'rondkijken', false, .3); duif.position.copy(V(meng(-.32, .6, loop), 1.675, 2.5)); let d = kijkt * rad - duif.rotation.y; duif.rotation.y += d * (1 - Math.exp(-dt * 7));
       } else if (weggejaagd) { duif.speel('wegvliegen', true, .1); duif.position.copy(land).add(A.set(-t * t * .55, 0, -t * .35)); duif.rotation.y = -.5 - t * .2; }
       else if (komt < 1) { duif.speel('vliegen'); duif.position.lerpVectors(V(.4, 1.72, 2.4), land, komt); duif.position.y += Math.sin(komt * Math.PI) * .5; duif.rotation.y = -.35 * (1 - komt); }
-      else { duif.speel(s > 2.86 ? 'trekken' : 'rondkijken'); duif.position.copy(land); duif.rotation.y = 0; }
+      else { duif.speel(gekozen === 2 && s > 2.86 ? 'pakken' : 'rondkijken'); duif.position.copy(land); duif.rotation.y = 0; }      // poten stil op de rand; 'trekken' uit de game loopt achteruit en dat zweeft hier
       duif.mixer.update(rustig ? dt * .5 : dt);
     } else duif.nu = null;
     // stap 4: dicht, tape, label, en daarna naar de rollenbaan
@@ -425,8 +425,11 @@ export async function start(canvas, haak) {
   function omProduct(h, nr, p, qp, modus, o) { const n = korte(nr); hand.pak(h, modus, n, p, qp, 'houd_' + n, o); if (nr === 2) hand.pak(links, modus, n, p, qp, 'houd_theepot', o); }
   // brengt iets boven de doos en laat het los: u loopt van 0 (nog bij je) tot 1 (los)
   const LIG = [[0, .02], [-.13, .1], [.13, -.1]];
+  duif.clip.pakken.timeScale = .6; duif.clip.trippelen.timeScale = .79;      // stapjes even snel als hij over de plank gaat
   const snavel = duif.getObjectByName('punt_snavel'), bek = new T.Vector3(), randen = new Map();
-  const rand = (p, draai) => { if (!randen.has(p)) { const m = p.clone(); m.position.set(0, 0, 0); m.quaternion.setFromAxisAngle(OP, -draai * rad); m.scale.setScalar(.72); m.updateMatrixWorld(true); const k = new T.Box3().setFromObject(m); randen.set(p, new T.Vector3((k.min.x + k.max.x) / 2, k.max.y - .012, k.min.z + .016)); } return randen.get(p); };
+  const rand = (p, draai) => { if (!randen.has(p)) { const m = p.clone(); m.position.set(0, 0, 0); m.quaternion.setFromAxisAngle(OP, -draai * rad); m.scale.setScalar(.72); m.updateMatrixWorld(true); const k = new T.Box3().setFromObject(m), v = new T.Vector3(); let best = -9, y = 0, z = 0;
+      m.traverse(o => { const g = o.isMesh && o.geometry.attributes.position; for (let i = 0; g && i < g.count; i++) { v.fromBufferAttribute(g, i).applyMatrix4(o.matrixWorld); if (v.y - v.z > best) { best = v.y - v.z; y = v.y; z = v.z; } } });      // de rand aan zijn kant
+      randen.set(p, p === pakbaar[2] ? new T.Vector3(0, k.max.y - .012, 0) : new T.Vector3((k.min.x + k.max.x) / 2, y - .01, z + .014)); } return randen.get(p); };
   function inDoos(m, draai, plek, t, valt) { const [x, z] = LIG[plek], v = klem(t / .2), y = meng(.4, .016, v * v) + (v === 1 ? Math.sin(klem((t - .2) / .16) * Math.PI) * .02 : 0); legNeer(m, opDoos(doos, x, valt ? y : .016, z), doos.quaternion, draai, .72 * doos.scale.x); }
 
   function metHanden(dt) {
@@ -463,9 +466,11 @@ export async function start(canvas, haak) {
     } else if (s >= 1.3 && s < 9.5) {
       inDoos(p, PRODUCTEN[gekozen][1], 0, t2 - los2, s < 2.4); p.visible = !doosDicht && s < 4.3;
       if (s > 2.86 && s < 3.72 && (weggejaagd || tijd - landT > 1.1)) {                                                          // de duif trekt je product omhoog; jaag hem weg en het valt terug
-        let f = weggejaagd ? 1 - klem((tijd - wegTijd) / .35) ** 2 : zacht(Math.min(deel(s, 2.86, 2.97), (tijd - landT - 1.1) / .5)); if (gekozen === 2 && !weggejaagd) f *= Math.max(0, Math.sin(tijd * 2.6)) ** 2;      // de theepot is te zwaar: hij krijgt hem even omhoog en laat hem weer zakken
-        if (!weggejaagd) { duif.updateMatrixWorld(true); snavel.getWorldPosition(bek); }
-        const g = rand(p, PRODUCTEN[gekozen][1]); Q1.setFromAxisAngle(A.set(1, 0, 0), .16 * f); P1.copy(g).applyQuaternion(Q1); P1.subVectors(bek, P1);            // de rand van het product zit in zijn snavel
+        let f = zacht(Math.min(deel(s, 2.86, 2.97), (tijd - landT - 1.1) / .5));
+        if (gekozen === 2) { const k = duif.clip.pakken, u = duif.nu === 'pakken' ? k.time / k.getClip().duration : 0; f *= u < .4 ? 0 : u < .5 ? zacht((u - .4) / .1) : u < .7 ? 1 : 1 - klem((u - .7) / .13) ** 2; }      // de theepot is te zwaar: hij pikt hem op en verliest hem weer
+        if (weggejaagd) f = hadVast * (1 - klem((tijd - wegTijd) / .35) ** 2); else hadVast = f;
+        if (!weggejaagd) { duif.updateMatrixWorld(true); snavel.getWorldPosition(bek); if (gekozen === 2) bek.y = Math.min(bek.y, 1.3); snavel.parent.getWorldPosition(P1); kopDraai = Math.atan2(bek.x - P1.x, bek.z - P1.z); }
+        const g = rand(p, PRODUCTEN[gekozen][1]); Q1.setFromAxisAngle(OP, kopDraai * f).multiply(Q2.setFromAxisAngle(A.set(1, 0, 0), .03 * f)); P1.copy(g).applyQuaternion(Q1); P1.subVectors(bek, P1);            // de rand van het product zit in zijn snavel
         p.position.lerp(P1, f); p.quaternion.premultiply(Q1);
       }
     }
