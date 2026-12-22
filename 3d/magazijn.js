@@ -21,9 +21,9 @@ const BEELD = [
   { o: [.25, 1.72, -1.75], k: [-.25, 1.12, 2.2], h: 56 },                                               // 0 begin
   { o: [.1, 1.62, .55], k: [.1, 1.02, 2.6], h: 52, t: { o: [0, 1.62, .2], k: [0, 1.0, 2.6] } },         // 1 kies iets
   { o: [-.2, 1.74, -.86], k: [.0, .98, .1], h: 52 },                                                // 2 in de doos
-  { o: [.95, 1.42, -1.25], k: [-.08, 1.02, .05], h: 42 },                                               // 3 de duif
+  { o: [.95, 1.42, -1.25], k: [-.08, 1.02, .05], h: 42, t: { k: [-.08, 1.1, .05], h: 45 } },                                               // 3 de duif
   { o: [-.2, 1.7, -.88], k: [.02, 1.02, .08], h: 52 },                                                  // 4 tape en label
-  { o: [-.6, 1.75, -1.2], k: [.28, 1.05, .1], h: 50 },                                                 // 5 robot
+  { o: [-.6, 1.75, -1.2], k: [.28, 1.05, .1], h: 50, t: { k: [.3, 1.14, .1], h: 52 } },                                                 // 5 robot
   { o: [-1.35, 1.6, -1.35], k: [-3.25, 1.02, .25], h: 48 },                                             // 6 Joyce
   { o: [-2.0, 2.25, -1.35], k: [4.2, .72, .1], h: 62, t: { o: [-2.35, 2.2, -2.5], k: [2.6, 1.25, 1.35] } },                                                // 7 de muur
   { o: [-3.1, 1.24, -1.56], k: [-3.23, 1.09, -2.72], h: 40, t: { o: [-3.3, 1.2, -1.3], k: [-3.3, 1.06, -2.72] } },                                              // 8 de computer
@@ -414,7 +414,9 @@ export async function start(canvas, haak) {
     const b = canvas.clientWidth, hh = canvas.clientHeight;
     cam.fov = staand ? klem(2 * Math.atan(Math.tan(h * rad / 2) * .74 / Math.min(cam.aspect, .74)) / rad, h, 84) : h;
     // de tekst staat links (computer) of onderin (telefoon); het beeld schuift daarvoor een stukje op
-    if (staand) cam.setViewOffset(b, hh, 0, hh * .15, b, hh); else cam.setViewOffset(b, hh, -b * .13, 0, b, hh);
+    // telefoon rechtop: het onderwerp komt midden in het vrije stuk boven de tekst (klaar.vrij), de rest loopt onder de ondergrond door
+    if (staand && klaar.vrij) { const v = Math.max(110, Math.min(klaar.vrij - 34, hh)); cam.aspect = b / v; cam.fov = klem(2 * Math.atan(Math.tan(h * rad / 2) * Math.max(1, Math.sqrt(1.05 / cam.aspect))) / rad, h, 84); cam.setViewOffset(b, v, 0, 0, b, hh); }
+    else if (staand) cam.setViewOffset(b, hh, 0, hh * .15, b, hh); else cam.setViewOffset(b, hh, -b * .13, 0, b, hh);
     cam.updateProjectionMatrix();
   }
 
@@ -439,7 +441,7 @@ export async function start(canvas, haak) {
     // de doos: je draagt hem naar binnen, zet hem op de bank, en later rolt hij weg
     const neer = deel(s, .3, .5), til = t4 > 6 && t4 < 8.2 ? zacht((t4 - 6.15) / .65) * (1 - zacht((t4 - 7.05) / .75)) : 0; NEE.identity();
     P1.copy(V(0, .8, 0));
-    if (neer < 1) { const op = zacht((neer - .7) / .3); doos.zetFlappen(OPEN.map((o, i) => meng(-90, o, op))); P2.copy(hand.inKamer(staand ? .0 : .13, staand ? -.15 : -.33, staand ? .98 : .82)); P2.y += Math.sin(tijd * 1.6) * .005; P1.lerpVectors(P2, P1, neer); P1.y += Math.sin(neer * Math.PI) * .12; doos.quaternion.copy(yaw).slerp(NEE, neer); doos.scale.setScalar(meng(.66, 1, neer)); }
+    if (neer < 1) { const op = zacht((neer - .7) / .3); doos.zetFlappen(OPEN.map((o, i) => meng(-90, o, op))); P2.copy(hand.inKamer(staand ? .0 : .13, staand ? (klaar.vrij ? -.2 : -.15) : -.33, staand ? (klaar.vrij ? .74 : .98) : .82)); P2.y += Math.sin(tijd * 1.6) * .005; P1.lerpVectors(P2, P1, neer); P1.y += Math.sin(neer * Math.PI) * .12; doos.quaternion.copy(yaw).slerp(NEE, neer); doos.scale.setScalar(meng(.66, 1, neer)); }
     else { doos.quaternion.identity(); doos.scale.setScalar(1); }
     if (til) P1.lerp(P2.copy(hand.inKamer(.02, -1.15, .5)), til);
     if (weg > 0 || rolt > 0) { P1.copy(V(meng(0, 2.55, weg) + rolt * 5.6, meng(.8, 1.045, weg) + Math.sin(weg * Math.PI) * .75, meng(0, -2.4, weg))); doos.rotation.y = -weg * Math.PI / 2; }
@@ -509,14 +511,14 @@ export async function start(canvas, haak) {
     if (vastNog > .15 && vastNog < 4.3 && s > 4.8 && s < 5.6) { doos2.updateMatrixWorld(true); for (const h of hand.beide) hand.vlak(h, 'trek', opDoos(doos2, .25 * h.kant, .2, -.06), V(h.kant, 0, 0).applyQuaternion(doos2.quaternion), V(0, .2, 1).applyQuaternion(doos2.quaternion), 'reiken', { duur: .35, ruim: .055 }); }
 
     // Joyce zwaait, jij zwaait terug
-    if (t6 > .7 && t6 < 2.9 && s > 5.72 && s < 6.4) { const w = Math.sin(t6 * 9.5) * .34; hand.stuur(rechts, 'zwaai', hand.inKamer(.27 + w * .05, staand ? -.1 : -.2, .56), Q1.copy(hand.camQ).multiply(kijkQ(c(w, 1, .12), c(0, -.12, -1).negate().multiplyScalar(-1))), 'reiken', { duur: .4, los: true, vast: .5 }); }
+    if (t6 > .7 && t6 < 2.9 && s > 5.72 && s < 6.4) { const w = Math.sin(t6 * 9.5) * .34; hand.stuur(rechts, 'zwaai', hand.inKamer((staand && klaar.vrij ? .19 : .27) + w * .05, staand ? (klaar.vrij ? -.15 : -.1) : -.2, .56), Q1.copy(hand.camQ).multiply(kijkQ(c(w, 1, .12), c(0, -.12, -1).negate().multiplyScalar(-1))), 'reiken', { duur: .4, los: true, vast: .5 }); }
 
     // de volgende ochtend: proost
     beker.visible = s > 9.55; if (beker.visible) { const hef = .5 - .5 * Math.cos(klem((tijd % 7) / 2.6) * Math.PI * 2); P1.copy(hand.inKamer(staand ? .1 : .2, (staand ? -.13 : -.22) + hef * .07, .58)); Q1.copy(yaw).multiply(Q2.setFromAxisAngle(A.set(1, 0, 0), hef * .22)); legNeer(beker, P1, Q1, 25); hand.pak(rechts, 'proost', 'mok', P1, Q1, 'houd_mok', { duur: .4 }); }
     hand.werk(dt);
   }
 
-  const klaar = { hand, doos, doos2, zet(x) { if (Math.abs(x - doel) > 1.5) s = x; doel = x; }, spring(x) { doel = s = x; }, kies, jaag, toon, trek, vlug() { haast = true; }, get s() { return s; }, wereld, cam, gl,
+  const klaar = { vrij: 0, hand, doos, doos2, zet(x) { if (Math.abs(x - doel) > 1.5) s = x; doel = x; }, spring(x) { doel = s = x; }, kies, jaag, toon, trek, vlug() { haast = true; }, get s() { return s; }, wereld, cam, gl,
     teken(dt = .016) {
       tijd += dt; const stap = doel - s, weg = Math.abs(stap), heen = stap > 0, glad = 1 - Math.exp(-dt * 7);
       // over de band en door de nacht: altijd in hetzelfde rustige tempo, hoe hard je ook scrolt
