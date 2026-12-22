@@ -106,25 +106,86 @@ export async function start(canvas, haak) {
   muur.add(smelt(mv)); wereld.add(muur);
 
   // ---------- de doos ----------
-  function maakDoos() {
-    const d = new T.Group(), k = new T.Group(), b = .5, h = .4, w = .006;
-    for (const [x, y, z, a, c, e, kl] of [[0, .004, 0, b, .008, b, 0xB88A5C], [-b / 2 + w / 2, h / 2, 0, w, h, b, KARTON], [b / 2 - w / 2, h / 2, 0, w, h, b, KARTON], [0, h / 2, -b / 2 + w / 2, b - 2 * w, h, w, KARTON], [0, h / 2, b / 2 - w / 2, b - 2 * w, h, w, KARTON]]) k.add(blok(x, y, z, a, c, e, kl, 0, true));
-    k.add(blok(-.11, .315, -.2512, .07, .13, .002, TAPE)); for (const x of [.12, .17]) k.add(blok(x, .08, -.2515, .042, .052, .002, INKT), blok(x, .08, -.253, .018, .018, .002, KARTON));
-    d.add(smelt(k));
-    d.flap = [[-1, 0], [1, 0], [0, 1], [0, -1]].map(([x, z], i) => {                 // links, rechts, achter, voor
-      const s = new T.Group(); s.position.copy(V(x * b / 2, h + (i > 1 ? .006 : 0), z * b / 2)); s.rotation.y = -Math.atan2(-x, -z);
-      s.add(blok(0, .003, .123, b - .008, .005, .245, i > 1 ? KARTON : 0xBD9063, 0, true)); s.v = s.rotation.y; s.rotation.order = 'YXZ'; d.add(s); return s;
+  // Zelfde bouw als in de game (KernlusDoos.cs): elke flap is een vel met de wand eronder en buigt bij de vouw om, dus er kan geen kier zitten.
+  // Hoeken: 0 = rechtop, plus = naar buiten open, -90 = dicht. Volgorde: links, rechts, achter, voor.
+  const OPEN = [58, 52, 22, 118], DIK = .005, HART = .245, WAND = .3866, VOUW = .014, OP = new T.Vector3(0, 1, 0);
+  const tint = f => [16, 8, 0].map(b => Math.round((KARTON >> b & 255) * f));
+  function vel() {                                                                       // verzamelt vlakken en maakt er een vorm van
+    const P = [], N = [], K = [], I = [], x1 = new T.Vector3(), x2 = new T.Vector3();
+    const punt = (p, n, k) => { P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); K.push(...k, 0); };
+    const q = {
+      vier(a, b, c, d, na, nb, nc, nd, ka, kb = ka, kc = ka, kd = ka) {
+        const i = P.length / 3; punt(a, na, ka); punt(b, nb, kb); punt(c, nc, kc); punt(d, nd, kd);
+        const goed = x1.subVectors(c, a).cross(x2.subVectors(d, b)).dot(x2.copy(na).add(nb).add(nc).add(nd)) > 0; I.push(...(goed ? [i, i + 1, i + 2, i, i + 2, i + 3] : [i, i + 2, i + 1, i, i + 3, i + 2]));
+      },
+      strook(p, n, d, p2, n2, d2, langs, breed, k, k2 = k) {                             // een reepje met dikte: twee kanten en twee randen
+        const w = langs.clone().multiplyScalar(breed), r = (o, m, e, f) => o.clone().addScaledVector(m, e).addScaledVector(w, f), l = langs, z = langs.clone().negate(), m = n.clone().negate(), m2 = n2.clone().negate();
+        q.vier(r(p, n, d, -1), r(p, n, d, 1), r(p2, n2, d2, 1), r(p2, n2, d2, -1), n, n, n2, n2, k, k, k2, k2); q.vier(r(p, n, -d, -1), r(p, n, -d, 1), r(p2, n2, -d2, 1), r(p2, n2, -d2, -1), m, m, m2, m2, k, k, k2, k2);
+        q.vier(r(p, n, d, 1), r(p2, n2, d2, 1), r(p2, n2, -d2, 1), r(p, n, -d, 1), l, l, l, l, k); q.vier(r(p, n, d, -1), r(p2, n2, d2, -1), r(p2, n2, -d2, -1), r(p, n, -d, -1), z, z, z, z, k);
+      },
+      naar(g) {
+        g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(N), 3)); g.setAttribute('kleur', new T.BufferAttribute(new Uint8Array(K), 4, true));
+        g.setIndex(new T.BufferAttribute(new Uint16Array(I), 1)); return g;
+      },
+    };
+    return q;
+  }
+  const binnenin = materiaal({ doos: true }); binnenin.shadowSide = T.DoubleSide;                  // onder in de doos komt geen zon
+  const los = (g, mat = warm) => { const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; };
+  // bodem en wanden, met ronde hoeken; de binnenkant wordt naar onderen en in de hoeken donkerder
+  const bak = [0, 1].map(binnen => {
+    const q = vel(), rond = [], NEER = OP.clone().negate();
+    for (let k = 0; k < 4; k++) for (let i = 0; i <= 4; i++) { const h = (k + i / 4) * Math.PI / 2; rond.push({ k, n: new T.Vector3(Math.cos(h), 0, Math.sin(h)), hoek: 1 }); if (i === 4) for (const f of [.12, .3, .5, .7, .88]) rond.push({ k, f, n: new T.Vector3(Math.round(Math.cos(h)), 0, Math.round(Math.sin(h))), hoek: Math.max(0, 1 - Math.min(f, 1 - f) / .3) }); }
+    const op = (r, half, straal, y) => {
+      const hoekP = k => { const m = half - straal; return new T.Vector3(k === 0 || k === 3 ? m : -m, y, k < 2 ? m : -m); };
+      const a = hoekP(r.k); if (r.f !== undefined) a.lerp(hoekP((r.k + 1) % 4), r.f); return a.addScaledVector(r.n, straal);
+    };
+    const donker = (y, h) => tint((.56 + .36 * zacht(y / .36)) * (1 - .24 * h * (1 - y / .55)));
+    rond.forEach((r, i) => {
+      const t = rond[(i + 1) % rond.length], bu = (e, y) => op(e, HART + DIK, .006, y), bi = (e, y) => op(e, HART - DIK, .002, y), rn = r.n.clone().negate(), tn = t.n.clone().negate();
+      if (binnen) {
+      const hg = [.012, .06, .13, .22, .31, WAND]; for (let y = 0; y < 5; y++) q.vier(bi(r, hg[y]), bi(t, hg[y]), bi(t, hg[y + 1]), bi(r, hg[y + 1]), rn, tn, tn, rn, donker(hg[y], r.hoek), donker(hg[y], t.hoek), donker(hg[y + 1], t.hoek), donker(hg[y + 1], r.hoek));
+      const m = new T.Vector3(0, .012, 0), half = e => bi(e, .012).lerp(m, .35); q.vier(bi(r, .012), bi(t, .012), half(t), half(r), OP, OP, OP, OP, donker(0, r.hoek), donker(0, t.hoek), tint(.68), tint(.68)); q.vier(half(r), half(t), m, m, OP, OP, OP, OP, tint(.68)); return;
+      }
+      q.vier(bu(r, .003), bu(t, .003), bu(t, WAND), bu(r, WAND), r.n, t.n, t.n, r.n, tint(1)); q.vier(bu(r, WAND), bu(t, WAND), bi(t, WAND), bi(r, WAND), OP, OP, OP, OP, tint(1));
+      q.vier(op(r, HART + DIK - .003, .003, 0), op(t, HART + DIK - .003, .003, 0), bu(t, .003), bu(r, .003), NEER, NEER, t.n, r.n, tint(.9));
     });
-    d.zetFlap = (i, graden) => { d.flap[i].rotation.x = graden * rad; };
-    const t = new T.Group(); t.position.copy(V(0, h + .0125, .25)); d.tape = blok(0, .0005, -.25, .075, .0016, .5, TAPE); t.add(d.tape); d.tapeAs = t; d.add(t);
-    d.tapeV = blok(0, h - .035, -.2525, .075, .09, .0016, TAPE); d.tapeA = blok(0, h - .035, .2525, .075, .09, .0016, TAPE); d.add(d.tapeV, d.tapeA);
+    return q.naar(new T.BufferGeometry());
+  });
+  function vormFlappen(g, hoeken) {
+    const q = vel(), k1 = tint(1), kv = tint(.8);
+    hoeken.forEach((graden, i) => {
+      const zij = i < 2, uit = zij ? new T.Vector3(i ? 1 : -1, 0, 0) : new T.Vector3(0, 0, i === 2 ? -1 : 1), langs = zij ? new T.Vector3(0, 0, 1) : new T.Vector3(1, 0, 0), breed = zij ? .244 : .239, hoek = graden * rad;
+      const rich = h => OP.clone().multiplyScalar(Math.cos(h)).addScaledVector(uit, Math.sin(h)), haaks = h => uit.clone().multiplyScalar(Math.cos(h)).addScaledVector(OP, -Math.sin(h));
+      let p = uit.clone().multiplyScalar(HART).setY(WAND), oud = p;
+      if (zij) { p = p.clone().setY(WAND + .0105); q.strook(oud, uit, DIK, p, uit, DIK, langs, breed, k1); }                          // de zijflappen sluiten bovenop de andere twee
+      for (let k = 0; k < 8; k++) { oud = p; p = p.clone().addScaledVector(rich(hoek * (k + .5) / 8), VOUW / 8); q.strook(oud, haaks(hoek * k / 8), DIK, p, haaks(hoek * (k + 1) / 8), DIK, langs, breed, k === 3 || k === 4 ? kv : k1); }
+      const lang = HART - VOUW / (Math.PI / 2), r = rich(hoek), n = haaks(hoek), a = p.clone().addScaledVector(r, lang - .0025), e = p.clone().addScaledVector(r, lang), w = langs.clone().multiplyScalar(breed), h = n.clone().multiplyScalar(DIK - .0015);
+      q.strook(p, n, DIK, a, n, DIK, langs, breed, k1); q.strook(a, n, DIK, e, n, DIK - .0015, langs, breed, tint(.62));        // donker randje: de naad
+      const z = (x, y) => e.clone().addScaledVector(h, x).addScaledVector(w, y); q.vier(z(1, -1), z(1, 1), z(-1, 1), z(-1, -1), r, r, r, r, tint(.75));
+    });
+    return q.naar(g);
+  }
+  // tape die om de bovenrand heen valt en op de zijkant plakt
+  const tapeRand = kant => {
+    const q = vel(), uit = new T.Vector3(0, 0, kant), l = [[.4122, .24], [.4117, .2455], [.408, .249], [.4, .2506], [.385, .251], [.285, .251]].map(([y, z]) => new T.Vector3(0, y, z * kant)), lang = new T.Vector3(1, 0, 0), k = [TAPE >> 16, TAPE >> 8 & 255, TAPE & 255];
+    const n = i => { const d = l[Math.min(i + 1, 5)].clone().sub(l[Math.max(i - 1, 0)]); return i ? OP.clone().multiplyScalar(d.dot(uit)).addScaledVector(uit, -d.y).normalize() : OP; };
+    for (let i = 0; i < 5; i++) q.strook(l[i], n(i), .0008, l[i + 1], n(i + 1), .0008, lang, .045, k); const m = los(q.naar(new T.BufferGeometry())); m.castShadow = false; return m;
+  };
+  function maakDoos() {
+    const d = new T.Group(), k = new T.Group(), h = .4;
+    for (const x of [.12, .17]) k.add(blok(x, .08, -.251, .042, .052, .002, INKT), blok(x, .08, -.2525, .018, .018, .002, KARTON));
+    const flap = los(new T.BufferGeometry()); let was = ''; d.add(smelt(k), los(bak[0]), los(bak[1], binnenin), flap);
+    d.zetFlappen = hoeken => { const w = hoeken.join(); if (w !== was) { was = w; vormFlappen(flap.geometry, hoeken); } };
+    const t = new T.Group(); t.position.copy(V(0, h + .012, .24)); d.tape = blok(0, .0003, -.24, .09, .0016, .48, TAPE); t.add(d.tape); d.tapeAs = t; d.add(t);
+    d.tapeV = tapeRand(1); d.tapeA = tapeRand(-1); d.add(d.tapeV, d.tapeA);
     const l = new T.Group(); l.add(blok(0, 0, 0, .16, .004, .12, 0xFFFFFF)); for (let i = 0; i < 4; i++) l.add(blok(-.012, .003, .035 - i * .02, .11, .002, .007, INKT)); for (let i = 0; i < 9; i++) l.add(blok(-.06 + i * .012, .003, -.044, i % 3 ? .003 : .007, .002, .022, INKT));
     d.label = l; d.add(l);
     // f: 0 = open, 1 = dicht; t: 0..1 tape; e: 0..1 label
     d.stand = (f, t2, e) => {
-      const open = [226, 220, 112, 214]; open.forEach((o, i) => d.zetFlap(i, o * (1 - zacht(i < 2 ? f * 2 : f * 2 - 1))));
+      d.zetFlappen(OPEN.map((o, i) => meng(o, -90, zacht(i > 1 ? f * 1.7 : f * 1.7 - .7))));          // eerst achter en voor, dan de zijkanten eroverheen
       d.tapeAs.scale.z = Math.max(.001, klem(t2 * 1.25 - .12)); d.tapeAs.visible = t2 > .08; d.tapeA.visible = t2 > .06; d.tapeV.visible = t2 > .92;
-      l.visible = e > 0; l.position.copy(V(.13, h + .018 + (1 - zacht(e)) * .3, -.1)); l.rotation.y = 5 * rad; l.rotation.x = (1 - zacht(e)) * .7;
+      l.visible = e > 0; l.position.copy(V(.13, h + .0155 + (1 - zacht(e)) * .3, -.1)); l.rotation.y = 5 * rad; l.rotation.x = (1 - zacht(e)) * .7;
     };
     d.stand(0, 0, 0); return d;
   }

@@ -97,7 +97,7 @@ void main(){
   vec3 uit;
   if(p.x<20.){
     vec3 zon=uZon*clamp(dot(n,uZonR)*.85+.15,0.,1.)*schaduw*raamZon(p,.015);
-    zon*=mix(1.,smoothstep(-.08,.16,vK.y),uDoos);
+    zon*=mix(1.,smoothstep(.12,.36,vK.y),uDoos);
     vec3 r=mix(uMidden,n.y>0.?uLucht:uGrond,abs(n.y));
     r+=uRaam*(gloed(p,n,vec3(-3.9,2.1,-.4),.16)+.35*gloed(p,n,vec3(uKamer.x,1.55,-.6),.3));
     for(int i=0;i<LAMPEN;i++){ float a=clamp(uKamer.y-float(i),0.,1.); r+=a*uLamp*gloed(p,n,vec3(-2.2+float(i)*2.2,2.45,.3),.9); }
@@ -217,6 +217,6 @@ export async function figuur(naam, plaat) {
   });
   w.mixer = new T.AnimationMixer(g.scene); w.clip = {};
   for (const c of g.animations) w.clip[c.name] = w.mixer.clipAction(c);
-  w.speel = (naam, los = false, over = .25) => { if (w.nu === naam) return; const a = w.clip[naam], oud = w.clip[w.nu]; a.reset(); a.setLoop(los ? T.LoopOnce : T.LoopRepeat); a.clampWhenFinished = los; a.play(); if (oud) a.crossFadeFrom(oud, over, false); w.nu = naam; };
+  w.speel = (naam, los = false, over = .25) => { if (w.nu === naam) return; const a = w.clip[naam], oud = w.clip[w.nu]; if (!oud) w.mixer.stopAllAction(); a.reset(); a.setLoop(los ? T.LoopOnce : T.LoopRepeat); a.clampWhenFinished = los; a.play(); if (oud) a.crossFadeFrom(oud, over, false); w.nu = naam; };
   return w;
 }
