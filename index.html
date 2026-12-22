@@ -74,14 +74,20 @@ main{position:relative;z-index:2;pointer-events:none}
 .raak footer.voet{scroll-snap-align:end}
 .rijdt{touch-action:none}   /* tijdens de rit over de band staat het scrollen vast */
 .raak #beeld{bottom:auto;height:100lvh}   /* vaste hoogte, zodat het beeld niet verspringt als de adresbalk in- of uitschuift */
-@media(prefers-reduced-motion:reduce){.tekst>*,.tekst h2 span{transition:none;transform:none!important}.hint i{animation:none}}
+@media(prefers-reduced-motion:reduce){.tekst>*,.tekst h2 span{transition:none;transform:none!important}.hint i,.ook details p{animation:none}}
 .zeg{min-height:3em}
 .zeg b,.doe{color:var(--geel)}
 .blader{display:flex;align-items:center;gap:12px}
 .blader .pijl{color:var(--inkt)}
-.ook{list-style:none;margin:6px 0 0;padding:0}
-.ook li{font-size:17px;margin-bottom:.45em}
+.ook{list-style:none;margin:6px 0 0;padding:0;min-height:374px}   /* vaste hoogte: de titel verspringt niet als je een ander plan opent */
+.ook li{font-size:17px;margin-bottom:.3em}
+.ook summary{list-style:none;cursor:pointer;position:relative;padding-left:28px}.ook summary::-webkit-details-marker{display:none}
 .ook b{display:block;font-size:20px;font-weight:900}
+.ook summary::before{content:"";position:absolute;left:3px;top:7px;width:9px;height:9px;border:solid var(--geel);border-width:0 4px 4px 0;rotate:-45deg;transition:rotate .25s}
+.ook [open] summary::before{rotate:45deg}.ook details:not([open]) summary span{display:none}
+.ook summary:hover b,.ook [open] b{color:var(--geel)}
+.ook details p{margin:.25em 0 .7em 28px!important;color:#e9dfcc;animation:open .35s ease-out}
+@keyframes open{from{opacity:0;translate:0 -8px}}
 #nieuws .brief{width:min(430px,100%)}
 #nieuws .melding{margin:8px 0 0}
 
@@ -102,20 +108,24 @@ footer.voet .aloo-credit{opacity:1!important}
   #nieuws .tekst{margin-inline:calc(-1*var(--rand));padding-inline:var(--rand);background:linear-gradient(0deg,rgba(14,40,44,.85) 150px,rgba(14,40,44,.55) 270px,rgba(14,40,44,0) 400px)}
   .tekst .meer{font-size:16px;line-height:1.38}
   .hint{position:static;margin-top:16px!important}
-  .ook li{font-size:16px;margin-bottom:.3em}.ook b{font-size:17px;display:inline}
+  .ook{min-height:343px}.ook li{font-size:16px;margin-bottom:0}.ook b{font-size:17px;display:inline}
+  .ook summary{padding-block:7px}.ook summary::before{top:11px}.ook details p{font-size:16px;line-height:1.38;margin:0 0 .4em 28px!important}
+  #later .tekst{margin-inline:calc(-1*var(--rand));padding-inline:var(--rand);background:linear-gradient(0deg,rgba(14,40,44,.5) 0,rgba(14,40,44,.72) 400px,rgba(14,40,44,.6) 500px,rgba(14,40,44,0) 620px)}
   footer.voet .klein{margin-left:0}
-}
+}}
+@media(max-height:690px) and (min-height:561px) and (min-width:761px){.tekst .logo{width:300px;margin-bottom:14px}#later h2{font-size:42px;margin-bottom:.25em}#later .tekst p,.ook li{font-size:15px;line-height:1.35}.ook b{font-size:17px}.ook{min-height:300px}.ook summary::before{top:5px}}
 @media(max-height:560px) and (min-aspect-ratio:85/100){   /* telefoon op zijn kant */
   .kop{padding-block:8px}.kop .merk{visibility:hidden}
   #beeld::after{background:linear-gradient(90deg,rgba(14,40,44,.92) 0,rgba(14,40,44,.8) 34%,rgba(14,40,44,.45) 50%,rgba(14,40,44,0) 66%)}
-  #nieuws .tekst{margin-inline:0;padding-inline:0;background:none}
+  #nieuws .tekst,#later .tekst{margin-inline:0;padding-inline:0;background:none}
   .tekst{max-width:46vw}
   .tekst h2{font-size:30px;margin-bottom:.25em}
   .tekst p{font-size:15px;line-height:1.35;margin-bottom:.6em}
   .tekst .logo{width:min(210px,40vh * 1.6);margin-bottom:10px}
   .tekst .knop{font-size:16px;padding:.45em 1.1em;min-height:44px}
   .tekst .prijs{font-size:14px;margin-top:10px}
-  .ook li{font-size:13px;line-height:1.3;margin-bottom:.25em}.ook b{display:inline;font-size:14px}
+  .ook{min-height:202px}.ook li{font-size:13px;line-height:1.3;margin-bottom:0}.ook b{display:inline;font-size:14px}
+  .ook summary{padding-block:4px}.ook summary::before{top:6px;width:7px;height:7px;border-width:0 3px 3px 0}.ook details p{font-size:13px;line-height:1.3;margin:0 0 .3em 28px!important}
   .tekst .meer{font-size:14px;line-height:1.3}
   .hint{position:static;font-size:14px;margin-top:8px!important}
   #nieuws .brief{flex-wrap:nowrap}
@@ -212,13 +222,13 @@ footer.voet .aloo-credit{opacity:1!important}
 
 <section class="stop" id="later"><div class="tekst">
   <h2>Coming later</h2>
-  <p>Free updates we want to make after launch. Plans, not promises.</p>
+  <p>Free updates we want to make after launch. Plans, not promises. <b class="doe"><span class="tik">Click</span> one to read more.</b></p>
   <ul class="ook">
-    <li><b>The Parcel Mountain</b> A huge hall, one scanner. Scan until it's gone.</li>
-    <li><b>Pack with a friend</b> One warehouse, one wallet.</li>
-    <li><b>Your own conveyor belt</b> Laid piece by piece.</li>
-    <li><b>More colleagues</b> A second and a third pair of hands.</li>
-    <li><b>A grab arm</b> It takes products off the shelf for you.</li>
+    <li><details name="later" open><summary><b>The Parcel Mountain</b> <span>A huge hall, one scanner.</span></summary><p>Parcels up to the ceiling, and you scan them one at a time until the hall is empty. Upgrades make you faster. Alone, or together with a friend.</p></details></li>
+    <li><details name="later"><summary><b>Pack with a friend</b> <span>One warehouse, one wallet.</span></summary><p>Two players, online through Steam. Every upgrade works for both of you. One grabs, one packs. We also want you to throw each other a mug. Catching it is your problem.</p></details></li>
+    <li><details name="later"><summary><b>Your own conveyor belt</b> <span>Laid piece by piece.</span></summary><p>From your bench to the hatch, with every corner where you want it. Laying it again is free. Buy a faster motor in time, because a full belt drops boxes on the floor.</p></details></li>
+    <li><details name="later"><summary><b>More colleagues</b> <span>A second and a third pair of hands.</span></summary><p>They do whole orders while you do yours. Send them on a course and they get better at it. Bring coffee too. Nobody works with an empty mug.</p></details></li>
+    <li><details name="later"><summary><b>A grab arm</b> <span>It takes products off the shelf for you.</span></summary><p>It rides on a rail along the shelf. Add the tape robot, a label robot and your belt, and a box gets from shelf to hatch without you. Until something gets stuck.</p></details></li>
   </ul>
   <p class="hint"><i></i><span><span class="veeg">Scroll</span> to the next morning</span></p>
 </div></section>
@@ -340,7 +350,7 @@ if (!raak) {
   }, { passive: false });
   addEventListener('keydown', e => {
     const kant = { ' ': e.shiftKey ? -1 : 1, PageDown: 1, ArrowDown: 1, PageUp: -1, ArrowUp: -1 }[e.key];
-    if (!kant || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.(e.key === ' ' ? 'input,textarea,select,button,a' : 'input,textarea,select')) return;
+    if (!kant || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.(e.key === ' ' ? 'input,textarea,select,button,a,summary' : 'input,textarea,select')) return;
     e.preventDefault(); verder(kant);
   });
 
