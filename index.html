@@ -416,15 +416,18 @@ if (raak) {
   const los = afgebroken => { if (!start) return; const b = start; start = null; if (b.kant !== 'x') return; const snel = b.v; schuifNaar(!afgebroken && (Math.abs(b.f) > .25 || Math.abs(snel) > .35 && Math.sign(snel) === Math.sign(b.f)) ? Math.sign(b.f) : 0); };
   addEventListener('touchstart', e => {
     if (start) return los(true); if (e.touches.length > 1 || rijdt || e.target.closest('a,button,.kop') || Math.abs((wereld ? wereld.s : plek()) - 8) > .15) return;
-    klaarSchuif(); const { clientX: x, clientY: y } = e.touches[0]; start = { x, y, kant: '', f: 0, v: 0, lx: x, lt: e.timeStamp }; for (const d of [-1, 1]) wereld?.laad(adres(d));
+    klaarSchuif(); const { clientX: x, clientY: y } = e.touches[0]; start = { x, y, kant: '', f: 0, v: 0, lx: x, lt: e.timeStamp, t0: e.timeStamp }; for (const d of [-1, 1]) wereld?.laad(adres(d));
   }, { passive: true });
   addEventListener('touchmove', e => {
     if (!start) return; const { clientX: x, clientY: y } = e.touches[0], dx = x - start.x, dy = y - start.y;
     if (!start.kant) { if (Math.hypot(dx, dy) < 8) return; start.kant = Math.abs(dx) > Math.abs(dy) * 1.1 ? 'x' : 'y'; if (start.kant === 'x') bladerT = -1; }
-    if (start.kant !== 'x') return; const dt = Math.max(1, e.timeStamp - start.lt); start.v = start.v * .5 - (x - start.lx) / dt * .5; start.lx = x; start.lt = e.timeStamp;
+    if (start.kant !== 'x') return; const dt = Math.max(1, e.timeStamp - start.lt); const nuV = -(x - start.lx) / dt; start.v = start.v ? start.v * .5 + nuV * .5 : nuV; start.lx = x; start.lt = e.timeStamp;
     start.f = Math.max(-1, Math.min(1, -dx / Math.min(420, innerWidth * .62))); if (wereld) zetSchuif(start.f || .0001);
   }, { passive: true });
-  addEventListener('touchend', () => los(false), { passive: true }); addEventListener('touchcancel', () => los(true), { passive: true });
+  addEventListener('touchend', e => {                                                       // een kort, vlug tikje opzij telt altijd
+    const p = e.changedTouches[0]; if (start && p) { const dx = p.clientX - start.x, dy = p.clientY - start.y; if (e.timeStamp - start.t0 < 300 && Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.5 && start.kant !== 'y') { start.kant = 'x'; bladerT = -1; start.f ||= -dx / innerWidth; if (Math.sign(start.f) === -Math.sign(dx)) start.v = -Math.sign(dx); } }
+    los(false);
+  }, { passive: true }); addEventListener('touchcancel', () => los(true), { passive: true });
 }
 const verder1 = d => raak ? schuifNaar(d) : blader(d);
 $('vorige').onclick = () => { bladerT = -1; verder1(-1); }; $('volgende').onclick = () => { bladerT = -1; verder1(1); };

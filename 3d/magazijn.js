@@ -125,6 +125,9 @@ export async function start(canvas, haak) {
         q.vier(r(p, n, d, 1), r(p2, n2, d2, 1), r(p2, n2, -d2, 1), r(p, n, -d, 1), l, l, l, l, k); q.vier(r(p, n, d, -1), r(p2, n2, d2, -1), r(p2, n2, -d2, -1), r(p, n, -d, -1), z, z, z, z, k);
       },
       naar(g) {
+        const oud = g.attributes.position; if (oud && oud.count === P.length / 3 && g.index.count === I.length) {      // hergebruik het geheugen: elk beeld nieuw geheugen vragen laat een telefoon vastlopen
+          oud.array.set(P); g.attributes.normal.array.set(N); g.attributes.kleur.array.set(K); g.index.array.set(I); for (const a of [oud, g.attributes.normal, g.attributes.kleur, g.index]) a.needsUpdate = true; return g;
+        }
         g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(N), 3)); g.setAttribute('kleur', new T.BufferAttribute(new Uint8Array(K), 4, true));
         g.setIndex(new T.BufferAttribute(new Uint16Array(I), 1)); return g;
       },
@@ -177,7 +180,7 @@ export async function start(canvas, haak) {
     const d = new T.Group(), k = new T.Group(), h = .4;
     for (const x of [.12, .17]) k.add(blok(x, .08, -.251, .042, .052, .002, INKT), blok(x, .08, -.2525, .018, .018, .002, KARTON));
     const flap = los(new T.BufferGeometry()); let was = ''; d.add(smelt(k), los(bak[0]), los(bak[1], binnenin), flap);
-    d.zetFlappen = hoeken => { const w = hoeken.join(); if (w !== was) { was = w; vormFlappen(flap.geometry, hoeken); } };
+    let wil = null; d.zetFlappen = hoeken => { wil = hoeken; }; d.klaarFlappen = () => { const w = wil.map(x => x.toFixed(2)).join(); if (w !== was) { was = w; vormFlappen(flap.geometry, wil); } };      // pas vlak voor het tekenen, en alleen als er echt iets bewoog
     const t = new T.Group(); t.position.copy(V(0, h + .012, .24)); d.tape = blok(0, .0003, -.24, .09, .0016, .48, TAPE); t.add(d.tape); d.tapeAs = t; d.add(t);
     d.tapeV = tapeRand(1); d.tapeA = tapeRand(-1); d.add(d.tapeV, d.tapeA);
     const l = new T.Group(); l.add(blok(0, 0, 0, .16, .004, .12, 0xFFFFFF)); for (let i = 0; i < 4; i++) l.add(blok(-.012, .003, .035 - i * .02, .11, .002, .007, INKT)); for (let i = 0; i < 9; i++) l.add(blok(-.06 + i * .012, .003, -.044, i % 3 ? .003 : .007, .002, .022, INKT));
@@ -188,7 +191,7 @@ export async function start(canvas, haak) {
       d.tapeAs.scale.z = Math.max(.001, klem(t2 * 1.25 - .12)); d.tapeAs.visible = t2 > .08; d.tapeA.visible = t2 > .06; d.tapeV.visible = t2 > .92;
       l.visible = e > 0; l.position.copy(V(.13, h + .0155 + (1 - zacht(e)) * .3, -.1)); l.rotation.y = 5 * rad; l.rotation.x = (1 - zacht(e)) * .7;
     };
-    d.stand(0, 0, 0); return d;
+    d.stand(0, 0, 0); d.klaarFlappen(); return d;
   }
   const doos = maakDoos(), doos2 = maakDoos(), doosJ = maakDoos(); wereld.add(doos, doos2, doosJ);
 
@@ -534,15 +537,27 @@ export async function start(canvas, haak) {
       if (tempo && weg > .25) { if (!opRit) haak.rit?.(opRit = true); } else if (opRit && (!tempo || weg < .04)) haak.rit?.(opRit = false);
       let zet = Math.min(weg * glad, tempo ? vaart * dt : (aanraak ? 2.4 * (weg > 1.05 ? 4 : 1) : 99) * dt);
       if (!tempo && !rustig) { const grens = heen ? [8, 9].find(g => s < g && s + zet > g) : s > 10 ? 10 : 0; if (grens) zet = Math.abs(grens - s); }      // niet over het begin van de rit heen schieten
-      s = rustig ? doel : s + Math.sign(stap) * zet; if (Math.abs(doel - s) < .0005) s = doel; zetAlles(dt); camera(dt); metHanden(dt); wasS = s; haak.stap?.(s); gl.render(wereld, cam); } };
+      s = rustig ? doel : s + Math.sign(stap) * zet; if (Math.abs(doel - s) < .0005) s = doel; zetAlles(dt); camera(dt); metHanden(dt); wasS = s; haak.stap?.(s); for (const d of [doos, doos2, doosJ]) d.klaarFlappen(); gl.render(wereld, cam); } };
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); loopt = false; haak.kapot?.(); });
-  let wees = null, vorig = 0, loopt = true, traag = .016, beelden = 0, scherp = gl.getPixelRatio();
+  let wees = null, vorig = 0, loopt = true, traag = .016, beelden = 0, scherp = gl.getPixelRatio(), som = 0, tel = 0, zwaar = 0;
+  if (telefoon) gl.shadowMap.autoUpdate = false;
+  const stop = () => { loopt = false; gl.setAnimationLoop(null); haak.kapot?.(); gl.forceContextLoss(); };
   document.addEventListener('visibilitychange', () => { vorig = 0; });
+  // telefoon: trekt hij het niet, dan binnen een halve seconde lichter; en trekt hij het dan nog niet, dan de stilstaande beelden in plaats van een pagina die vastloopt
+  const rem = ms => {
+    beelden++; if (beelden < 4 || !ms) return; som += ms; tel++; if (som < 500 || tel < 3) return;
+    const gem = som / tel; som = tel = 0; if (gem < 30) { zwaar = 0; return; }
+    if (gem > 250) { if (++zwaar > 1) stop(); else { scherp = .6; gl.setPixelRatio(scherp); maat(); } return; }      // hopeloos traag: niet blijven proberen
+    if (scherp > .6) { scherp = Math.max(.6, scherp * (gem > 60 ? .6 : .8)); gl.setPixelRatio(scherp); maat(); return; }
+    if (gem > 90 && ++zwaar > 3) stop();
+  };
   gl.setAnimationLoop(t => {
-    if (!loopt) return; const dt = vorig ? Math.min(.05, (t - vorig) / 1000) : .016; vorig = t;
+    if (!loopt || telefoon && vorig && t - vorig < 11) return; const echt = vorig ? t - vorig : 0, dt = vorig ? Math.min(.05, (t - vorig) / 1000) : .016; vorig = t;
     const wijst = !telefoon && s < 1.45 ? raak(pakbaar.slice(0, 8)) || null : null, nu = wijst || (s > .5 && s < 1.1 && q === 0 && tijd - hint < .7 ? pakbaar[hintNr] : null);      // het product dat opwipt licht op
     if (nu !== zweeft) { zweeft?.traverse(m => m.isMesh && (m.material = warm)); nu?.traverse(m => m.isMesh && (m.material = licht2)); zweeft = nu; } if (wijst !== wees) { wees = wijst; document.body.style.cursor = wijst ? 'pointer' : ''; }
+    if (telefoon) gl.shadowMap.needsUpdate = beelden % 2 === 0 || beelden < 3;      // schaduw om het andere beeld: dat zie je niet en het scheelt veel
     klaar.teken(dt);
+    if (telefoon) return rem(echt);
     // hapert het, dan een stapje minder scherp
     traag += (dt - traag) * .04; if (++beelden > 70 && traag > .029 && scherp > .7) { scherp *= .8; gl.setPixelRatio(scherp); maat(); beelden = 0; traag = .016; }
   });

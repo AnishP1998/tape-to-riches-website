@@ -178,9 +178,27 @@ export function blok(x, y, z, bx, by, bz, hex, code = 0, schaduw = false) {
 export function rol(x, y, z, onder, boven, h, hex, code = 0) {
   const m = new T.Mesh(verf(new T.CylinderGeometry(boven, onder, h, 24), hex, code), warm); m.position.copy(V(x, y + h / 2, z)); m.receiveShadow = true; return m;
 }
+// telefoon: hoekpunten die in hetzelfde blokje van een paar millimeter vallen worden er één. Scheelt het grootste deel van de driehoekjes, op die afstand zie je het niet
+const groven = new Map();
+function grof(geo, cel) {
+  const sleutel = geo.uuid + cel.toFixed(4); if (groven.has(sleutel)) return groven.get(sleutel);
+  const p = geo.attributes.position, n = geo.attributes.normal, k = geo.attributes.kleur, idx = geo.index.array, plek = new Map(), punt = new Map(), P = [], N = [], K = [], naar = new Uint32Array(p.count), cellen = [], van = [];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), c = Math.round(x / cel) + ',' + Math.round(y / cel) + ',' + Math.round(z / cel); let h = plek.get(c); if (h === undefined) { plek.set(c, h = cellen.length); cellen.push([0, 0, 0, 0]); }
+    const b = cellen[h]; b[0] += x; b[1] += y; b[2] += z; b[3]++;
+    const nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i), s = h + '|' + Math.round(nx) + Math.round(ny) + Math.round(nz) + '|' + k.array.slice(i * 4, i * 4 + 4).join(); let j = punt.get(s);
+    if (j === undefined) { punt.set(s, j = van.length); van.push(h); N.push(0, 0, 0); K.push(...k.array.slice(i * 4, i * 4 + 4)); }
+    N[j * 3] += nx; N[j * 3 + 1] += ny; N[j * 3 + 2] += nz; naar[i] = j;
+  }
+  van.forEach((h, j) => { const b = cellen[h]; P.push(b[0] / b[3], b[1] / b[3], b[2] / b[3]); const l = Math.hypot(N[j * 3], N[j * 3 + 1], N[j * 3 + 2]) || 1; for (let i = 0; i < 3; i++) N[j * 3 + i] = N[j * 3 + i] / l * 127; });
+  const I = []; for (let i = 0; i < idx.length; i += 3) { const a = naar[idx[i]], b = naar[idx[i + 1]], c = naar[idx[i + 2]]; if (van[a] !== van[b] && van[b] !== van[c] && van[a] !== van[c]) I.push(a, b, c); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(N), 3, true)); g.setAttribute('kleur', new T.BufferAttribute(new Uint8Array(K), 4, true)); g.setIndex(I);
+  groven.set(sleutel, g); return g;
+}
 // voegt alles wat stilstaat samen tot een of twee voorwerpen: veel sneller tekenen
 export function smelt(groep) {
   groep.updateMatrixWorld(true);
+  if (telefoon) { const maat = new T.Vector3(); groep.traverse(m => { if (m.isMesh && m.geometry.index.count > 1500) m.geometry = grof(m.geometry, (m.castShadow ? .007 : .009) / Math.max(.2, m.getWorldScale(maat).y)); }); }
   const sets = { true: [], false: [] }; groep.traverse(m => { if (m.isMesh) sets[m.castShadow].push(m); });
   const uit = new T.Group(), v = new T.Vector3(), nm = new T.Matrix4();
   for (const s of [true, false]) {
