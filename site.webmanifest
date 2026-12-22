@@ -1,0 +1,27 @@
+{
+ "name": "Tape to Riches",
+ "short_name": "Tape to Riches",
+ "description": "A cosy first-person packing game. Scroll through the warehouse: pick, pack, tape, ship, and mind the pigeon. Coming soon to Steam.",
+ "start_url": "./",
+ "display": "browser",
+ "background_color": "#0e282c",
+ "theme_color": "#0e282c",
+ "icons": [
+  {
+   "src": "deel/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "deel/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "deel/icon-vol-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

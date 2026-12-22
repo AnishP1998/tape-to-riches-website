@@ -204,8 +204,8 @@ export function smelt(groep) {
 }
 export function vormVan(naam) { return vorm(kop[naam][0]); }
 
-// Joyce en de duif: met skelet en bewegingen
-export async function figuur(naam, plaat) {
+// Joyce, de duif en jouw handen: met skelet en bewegingen
+export async function figuur(naam, plaat, clips) {
   const [p, n] = kop['_' + naam], g = await new T.GLTFLoader().parseAsync(buf.slice(p, p + n), '');
   const w = new T.Group(); w.add(g.scene);
   g.scene.traverse(m => {
@@ -216,6 +216,7 @@ export async function figuur(naam, plaat) {
     m.material = plaat ? materiaal({ plaat }) : (figuur.mat ??= materiaal());
   });
   w.mixer = new T.AnimationMixer(g.scene); w.clip = {};
+  clips?.(g.animations);
   for (const c of g.animations) w.clip[c.name] = w.mixer.clipAction(c);
   w.speel = (naam, los = false, over = .25) => { if (w.nu === naam) return; const a = w.clip[naam], oud = w.clip[w.nu]; if (!oud) w.mixer.stopAllAction(); a.reset(); a.setLoop(los ? T.LoopOnce : T.LoopRepeat); a.clampWhenFinished = los; a.play(); if (oud) a.crossFadeFrom(oud, over, false); w.nu = naam; };
   return w;
