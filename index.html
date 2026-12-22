@@ -279,12 +279,12 @@ const bij = () => {
   const n = Math.round(s); if (n !== was) { was = n; if (wortel.classList.contains('plat')) $('beeld').style.backgroundImage = `url(3d/stil/${n}.jpg)`; }
 };
 wortel.classList.add('js'); for (const e of stops) { [...e.firstElementChild.children].forEach((k, i) => k.style.setProperty('--n', i)); const h = e.querySelector('h2'); if (h) h.replaceChildren(...h.textContent.split(' ').flatMap((w, i) => { const x = document.createElement('span'); x.textContent = w; x.style.setProperty('--w', i); return i ? [' ', x] : [x]; })); }
-addEventListener('scroll', bij, { passive: true }); addEventListener('resize', () => { meet(); bij(); }); addEventListener('load', () => { meet(); bij(); }); meet(); bij();
+addEventListener('scroll', bij, { passive: true }); let opPunt = null; addEventListener('resize', () => { meet(); opPunt?.(); bij(); }); addEventListener('load', () => { meet(); bij(); }); meet(); bij();
 
-// Scrollen met muis of trackpad (een telefoon doet het zelf). Rustig: je loopt vrij rond. Snel (scroll of veeg): je glijdt naar het volgende punt, elke snelle beweging één punt.
+// Scrollen met muis, trackpad of toetsen (een telefoon doet het zelf). Eén beweging is altijd één punt, hard of zacht. Pas als de camera er is en je even hebt kunnen kijken, telt de volgende.
 if (!raak) {
   const stil = matchMedia('(prefers-reduced-motion: reduce)').matches, nu = () => performance.now();
-  let y = scrollY, doel = y, v = 0, tijd = .08, glijdt = false, bezig = 0, gezet = y, t0 = 0;
+  let y = scrollY, doel = y, v = 0, tijd = .45, bezig = 0, gezet = y, t0 = 0;
   const eind = () => Math.max(0, wortel.scrollHeight - innerHeight), klem = x => Math.min(eind(), Math.max(0, x));
   const punten = () => [0, ...maten.slice(1).map(([a, b]) => (a + b) / 2), eind()];
   const volgende = (van, kant) => {
@@ -293,7 +293,7 @@ if (!raak) {
     for (let i = n - 2; i >= 0; i--) if (p[i] < van - Math.min(hoog * .45, (p[i + 1] - p[i]) * .4)) return p[i]; return 0;
   };
   const zet = x => { y = x; scrollTo({ top: x, behavior: 'instant' }); gezet = scrollY; };
-  const los = () => { cancelAnimationFrame(bezig); bezig = 0; glijdt = false; v = 0; };
+  const los = () => { cancelAnimationFrame(bezig); bezig = 0; v = 0; };
   const bijhouden = () => { if (!bezig || Math.abs(scrollY - gezet) > 3) { los(); y = doel = gezet = scrollY; } };   // toetsen, schuifbalk of menu waren aan zet
   const stap = t => {
     bezig = 0; if (Math.abs(scrollY - gezet) > 3) return los();
@@ -304,31 +304,49 @@ if (!raak) {
     zet(n); bezig = requestAnimationFrame(stap);
   };
   const ga = () => { if (stil) { zet(doel); return los(); } if (!bezig) { t0 = nu(); bezig = requestAnimationFrame(stap); } };
-  const glij = (kant, van = y) => {
-    doel = volgende(glijdt ? doel : van, kant); tijd = .4; glijdt = true; const n = punten().indexOf(doel); if (wereld && !stil && (kant > 0 ? n === 9 || n === 10 : n === 8 || n === 9) && Math.abs(wereld.s - n) > .3) slot(true);
-    ga();
+  const KIJK = 800; let onderweg = false, weg = 0, er = -1e9, straks = 0, straksT = 0, nr = -1;
+  const vergeet = () => { clearTimeout(straksT); straksT = straks = 0; };
+  const wacht = () => {                                                                    // onderweg tot de pagina én de camera er zijn
+    if (!bezig && !rijdt && Math.abs(scrollY - doel) > 30) { onderweg = false; return vergeet(); }   // de schuifbalk nam het over
+    const n = nr < stops.length ? nr : Math.max(0, plek()); if (rijdt || (bezig && Math.abs(doel - y) > 24) || (wereld && nr >= 0 && Math.abs(wereld.s - n) > .06)) return requestAnimationFrame(wacht);
+    onderweg = false; er = nu(); if (straks) { const k = straks; vergeet(); verder(k); }
   };
-  const tussen = () => { const s = plek(); return s > 8.12 && s < 8.88 || s > 9.12 && s < 9.88; };                       // op de band blijf je niet halverwege staan
-  const loop = d => { glijdt = false; tijd = .08; doel = klem(doel + d); ga(); };
+  const glij = kant => {
+    bijhouden(); const naar = volgende(y, kant); if (Math.abs(naar - y) < 1) return;
+    doel = naar; const n = nr = punten().indexOf(doel); if (wereld && !stil && (kant > 0 ? n === 9 || n === 10 : n === 8 || n === 9) && Math.abs(wereld.s - n) > .3) slot(true);
+    if (!onderweg) requestAnimationFrame(wacht); onderweg = true; weg = nu(); ga();
+  };
+  const verder = kant => {
+    if (rijdt) return;
+    if (onderweg) { if (nu() - weg > 700) straks = kant; return; }                         // nog onderweg: hoogstens één veeg onthouden, die komt pas na het kijken
+    const rest = KIJK - (nu() - er); if (rest <= 0 && !straksT) return glij(kant);
+    straks = kant; straksT ||= setTimeout(() => { const k = straks; vergeet(); if (!onderweg && !rijdt) glij(k); }, rest);
+  };
 
-  // muiswiel en trackpad; een trackpad rolt na een veeg nog even door, dat telt niet mee
-  let laatst = 0, begin = 0, gem = 0, uitrol = false, kantW = 0, venster = [];
+  // Eén veeg herkennen. Een trackpad rolt na een veeg nog lang uit; dat is geen nieuwe veeg. Gemeten in snelheid, want een druk beeld plakt metingen aan elkaar.
+  let laatst = -1e9, kantW = 0, gem = 0, som = 0, op = 0, geteld = false, ijk = 0, ijkT = 0;
   addEventListener('wheel', e => {
     if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return;
-    e.preventDefault(); bijhouden();
-    const t = nu(), d = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? hoog : 1), kant = Math.sign(d), m = Math.abs(d);
-    const nieuw = t - laatst > 140 || kant !== kantW; laatst = t;
-    if (rijdt) { uitrol = true; begin = t; kantW = kant; gem = Math.max(gem, m); return; }             // de rit loopt: wat je nu scrolt telt niet
-    if (nieuw) { uitrol = false; venster = []; gem = 0; kantW = kant; }
-    else if (uitrol && t - begin > 380 && m > gem * 1.8 + 12) { uitrol = false; venster = []; }                        // opnieuw geveegd terwijl hij nog uitrolt
-    gem = gem ? gem * .75 + m * .25 : m;
-    if (uitrol) return;
-    venster = venster.filter(x => t - x[0] < 100); venster.push([t, m]);
-    if (venster.length > 1 && venster.reduce((a, x) => a + x[1], 0) > 150) { uitrol = true; begin = t; glij(kant); } else if (tussen()) { if (!glijdt) glij(kant); } else if (!glijdt || Math.abs(doel - y) < 40 || kant !== Math.sign(doel - y)) loop(d);
+    e.preventDefault();
+    const t = e.timeStamp, d = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? hoog : 1), kant = Math.sign(d), m = Math.abs(d), gat = t - laatst; laatst = t;
+    if (gat > 160 || kant !== kantW) { if (gat > 700 || kant !== kantW) som = 0; geteld = false; kantW = kant; gem = ijk = m; ijkT = t; op = 0; }
+    else {
+      const snel = m * 16 / Math.max(8, gat); op = snel > gem * 1.8 + 12 ? op + 1 : 0; if (!op) gem = gem * .7 + snel * .3;
+      if (geteld && op > 1) { geteld = false; som = 0; gem = snel; op = 0; }                // versnelt weer: opnieuw geveegd
+      if (t - ijkT > 900) { if (geteld && gem > 3 && gem > ijk * .9) { geteld = false; som = 0; } ijk = gem; ijkT = t; }   // zakt niet: je blijft zelf scrollen
+    }
+    if (geteld || (som += m) < 24) return;
+    geteld = true; som = 0; verder(kant);
   }, { passive: false });
+  addEventListener('keydown', e => {
+    const kant = { ' ': e.shiftKey ? -1 : 1, PageDown: 1, ArrowDown: 1, PageUp: -1, ArrowUp: -1 }[e.key];
+    if (!kant || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.(e.key === ' ' ? 'input,textarea,select,button,a' : 'input,textarea,select')) return;
+    e.preventDefault(); verder(kant);
+  });
 
-  addEventListener('click', e => e.target.closest('a[href^="#"]') && los(), true);
-  addEventListener('resize', los);
+  opPunt = () => { const p = nr >= 0 && punten()[nr]; los(); if (nr >= 0) { zet(p); doel = p; } };   // ander vensterformaat: blijf bij hetzelfde punt
+  addEventListener('scroll', () => { if (!bezig && !onderweg && nr >= 0 && Math.abs(scrollY - gezet) > 3) nr = -1; }, { passive: true });
+  addEventListener('click', e => e.target.closest('a[href^="#"]') && (los(), vergeet(), nr = -1), true);
 }
 
 // het computerscherm
