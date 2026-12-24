@@ -1,7 +1,8 @@
 // Gooien, zoals in de game (KernlusStoeien*.cs): jij mikt, het vliegt. In de doos telt. Joyce vangt zonder te kijken en gooit het derde ding terug.
 import * as T from './three.min.js';
-import { V, model } from './wereld.js';
+import { V, model, telefoon } from './wereld.js';
 import { kijkQ } from './handen.js';
+import { maakArm } from './armen.js';
 
 const klem = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), meng = (a, b, f) => a + (b - a) * f, zacht = f => (f = klem(f), f * f * (3 - 2 * f)), Z = 7;
 const boog = (uit, van, naar, k, T1) => { uit.lerpVectors(van, naar, k); const t = k * T1, vy = (naar.y - van.y + .5 * Z * T1 * T1) / T1; uit.y = van.y + vy * t - .5 * Z * t * t; return uit; };
@@ -57,49 +58,53 @@ export function maakGooien(wereld, { PRODUCTEN, hand, doos, straal }) {
   const zwaai = () => { const f = zacht(worpT / .24); hand.stuur(hand.rechts, 'gooi', hand.inKamer(meng(.36, .12, f), meng(-.3, -.09, f), meng(.46, .74, f)), q.copy(hand.camQ).multiply(kijkQ(hand.c(meng(.15, -.2, f), meng(.8, .35, f), meng(.5, .9, f)), hand.c(.3, .6, -.7))), 'flap_duwen', { duur: .1, los: true, vast: .3 }); };
 
   // ---------- Joyce vangt ----------
-  let jn = 0, jt = -1, jw = -1, bot = null, arm = 0, stand = []; const HAAL = .46; const jVan = new T.Vector3(), jP = new T.Vector3(), jW = new T.Vector3(), o = new T.Vector3(), r = new T.Vector3(), e = new T.Vector3(), s1 = new T.Vector3(), q0 = new T.Quaternion(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), M = new T.Matrix4(), XAS = new T.Vector3(1, 0, 0), UIT = .62, HOUD = 1.55;
-  const richt = (b1, van, naar, deel) => { b1.getWorldQuaternion(q0); q1.setFromUnitVectors(van.normalize(), naar.normalize()).multiply(q0); q0.slerp(q1, deel); b1.parent.getWorldQuaternion(q2).invert(); b1.quaternion.copy(q2.multiply(q0)); b1.updateMatrixWorld(true); };
-  function buig(doel, kant, deel) {                                                        // twee botten naar een punt: bovenarm en onderarm
-    const { boven, onder, pols } = bot, A = boven.getWorldPosition(new T.Vector3()), B = onder.getWorldPosition(new T.Vector3()), C = pols.getWorldPosition(new T.Vector3()), la = B.distanceTo(A), lb = C.distanceTo(B);
-    r.copy(doel).sub(A); const d = klem(r.length(), Math.abs(la - lb) + .04, la + lb - .004); r.normalize(); const cs = klem((la * la + d * d - lb * lb) / (2 * la * d), -1, 1);
-    e.copy(kant).addScaledVector(r, -kant.dot(r)).normalize(); const E = A.clone().addScaledVector(r, cs * la).addScaledVector(e, Math.sqrt(1 - cs * cs) * la), D = A.clone().addScaledVector(r, d);
-    richt(boven, B.clone().sub(A), E.clone().sub(A), deel); onder.getWorldPosition(B); pols.getWorldPosition(C); richt(onder, C.clone().sub(B), D.sub(B), deel);
-  }
+  // jw = jij haalt uit, jt = tijd sinds je losliet. Ze vangt het naast zich, houdt het even vast en gooit het over haar schouder naar je terug.
+  let jn = 0, jt = -1, jw = -1, armJ = null, arm = 0; const HAAL = .46, UIT = .62, HOUD = 1.6, LOS = HOUD + .34, VLIEG = .66, jVan = new T.Vector3(), jLos = new T.Vector3(), jQ = new T.Quaternion(), s1 = new T.Vector3(), q1 = new T.Quaternion(), EEN = new T.Quaternion();
+  const MAAT = .72, KLEIN = .6, ROND = { 1: [.084, .184], 7: [.076, .23], 3: [.082, .19] };                     // straal en hoogte van mok, blikje en kaars; in haar hand iets kleiner
+  // plek van haar pols vanaf de schouder [links, omhoog, naar voren], handpalm, en waar haar vingers heen wijzen
+  const VANG = { p: [.4, .2, -.02], palm: [-.4, .9, -.42], vinger: [.95, .42, -.1] }, DRAAG = { p: [.3, .03, .29], palm: [-1, .3, -.25], vinger: [-.02, .34, 1] }, DIP = { p: [.33, -.03, .24], palm: [-.85, .5, -.35], vinger: [.2, .3, 1] }, GOOI = { p: [.35, .3, .02], palm: [-.45, .8, -.5], vinger: [.7, .8, -.15] };
+  if (telefoon) { VANG.p = [.32, .31, .04]; VANG.vinger = [.62, .8, -.1]; GOOI.p = [.29, .35, .05]; GOOI.vinger = [.4, 1, -.15]; DRAAG.p = [.25, .04, .3]; }      // smal scherm: dichter bij haar lijf, anders valt haar hand buiten beeld
+  const tussen = (a, b, f) => Object.fromEntries(Object.keys(a).map(k => [k, a[k].map((x, i) => meng(x, b[k][i], f))]));
+  const huidig = () => vang[(jn + 2) % 3], recht = v => jQ.copy(hand.camQ).multiply(q1.setFromAxisAngle(hand.c(0, 1, 0), -PRODUCTEN[v.nr][1] * Math.PI / 180));
   // jouw kant van de worp: het ding zit in je hand, je haalt uit, laat los en je hand gaat open door
   function naarJoyce() { if (jt >= 0 || jw >= 0) return 0; jw = 0; return ++jn; }
+  const thuis = () => hand.inKamer(.17, -.14, .62);                                          // hier vang jij het weer op
   function worp(dt) {
-    const kc = (x, y, z) => hand.inKamer(x, y, z);
+    const kc = (x, y, z) => hand.inKamer(x, y, z), v = huidig(), m = v.m, naam = PRODUCTEN[v.nr][0].slice(2);
     if (jw >= 0) {
-      jw += dt; const f = jw / HAAL, op = zacht(f / .55), voor = klem((f - .6) / .4) ** 2, v = vang[(jn + 2) % 3], m = v.m;
-      s1.copy(kc(meng(.34, .27, op), meng(-.66, -.2, op), meng(.46, .5, op))).lerp(b.copy(kc(.15, -.08, .74)), voor); q.copy(hand.camQ);
-      m.visible = true; m.scale.setScalar(.72); m.position.copy(s1); m.quaternion.copy(q).multiply(q1.setFromAxisAngle(hand.c(0, 1, 0), -PRODUCTEN[v.nr][1] * Math.PI / 180));
-      hand.pak(hand.rechts, 'uithalen', PRODUCTEN[v.nr][0].slice(2), s1, q, undefined, { duur: .08 }); if (f >= 1) { jVan.copy(s1); jt = 0; jw = -1; }
+      jw += dt; const f = jw / HAAL, op = zacht(f / .55), voor = klem((f - .6) / .4) ** 2;
+      s1.copy(kc(meng(.34, .27, op), meng(-.66, -.2, op), meng(.46, .5, op))).lerp(b.copy(kc(.15, -.08, .74)), voor); recht(v);
+      m.visible = true; m.scale.setScalar(MAAT); m.position.copy(s1); m.quaternion.copy(jQ);
+      hand.pak(hand.rechts, 'uithalen', naam, s1, jQ, undefined, { duur: .08 }); if (f >= 1) { jVan.copy(s1); jt = 0; jw = -1; }
     } else if (jt >= 0 && jt < .3) { const f = zacht(jt / .3); hand.stuur(hand.rechts, 'nazwaai', kc(meng(.2, .15, f), meng(-.13, -.24, f), meng(.72, .8, f)), q.copy(hand.camQ).multiply(kijkQ(hand.c(-.12, .3, .9), hand.c(.25, .85, -.35))), 'flap_duwen', { duur: .1, los: true, vast: .7 }); }
+    else if (jt > LOS + .12 && jn % 3) {                                                     // het komt terug: je hand gaat open omhoog, sluit eromheen en zakt weer
+      const na = jt - LOS - VLIEG; recht(v); s1.copy(thuis()); if (na > 0) { s1.addScaledVector(hand.c(0, 0, -1).applyQuaternion(hand.camQ), Math.sin(klem(na / .22) * Math.PI) * .035); s1.lerp(b.copy(kc(.32, -.7, .46)), zacht((na - .2) / .45)); m.position.copy(s1); m.quaternion.copy(jQ); m.scale.setScalar(MAAT); m.visible = na < .7; if (na >= .7) jt = -1; }
+      if (jt >= 0) hand.pak(hand.rechts, 'opvang', naam, s1, jQ, na > -.07 ? undefined : 'reiken', { duur: .32, over: .07 });
+    }
   }
   function joyceWerk(joyce, dt, rustig, meld) {
-    const ding = vang[(jn + 2) % 3], terug = jn % 3 === 0; vang.forEach(v => { v.m.visible = false; }); if (jw >= 0) ding.m.visible = true;
-    bot ??= { boven: joyce.getObjectByName('upper_armL'), onder: joyce.getObjectByName('lower_armL'), pols: joyce.getObjectByName('handL'), vinger: joyce.getObjectByName('middel0L'), vingers: ['wijs', 'middel', 'ring', 'pink'].flatMap(n => [0, 1, 2].map(i => joyce.getObjectByName(n + i + 'L'))) };
-    const was = jt; if (jt >= 0) jt += dt; if (jw < 0 && jt < 0 && arm <= 0) return; const reikt = jt > UIT - .3 && jt < HOUD + .12; arm = klem(arm + (reikt ? dt / .15 : -dt / .3)); if (arm <= 0 && jt < 0) return;
-    for (const v of [bot.boven, bot.onder, bot.pols, ...bot.vingers]) stand.push([v, v.quaternion.clone()]); joyce.updateMatrixWorld(true); bot.boven.getWorldPosition(s1); const y = joyce.rotation.y, voor = o.set(Math.sin(y), 0, Math.cos(y)), links = new T.Vector3(Math.cos(y), 0, -Math.sin(y));
-    jP.copy(s1).addScaledVector(links, .3).addScaledVector(voor, -.12); jP.y += .3; jW.copy(s1).addScaledVector(links, .16).addScaledVector(voor, .3); jW.y += .06;
-    const wil = c.lerpVectors(jP, jW, zacht((jt - UIT - .08) / .32)); if (arm > 0) buig(wil, links.clone().multiplyScalar(.7).addScaledVector(voor, -.2).add(new T.Vector3(0, -1, 0)), zacht(arm));
-    // handpalm omhoog, vingers er een beetje omheen: ze vangt het in haar hand in plaats van op haar vingertoppen
+    const v = huidig(), m = v.m, terug = jn % 3 === 0; vang.forEach(x => { x.m.visible = false; }); if (jw >= 0) m.visible = true;
+    armJ ??= maakArm(joyce, 'L');
+    const was = jt; if (jt >= 0) jt += dt; if (jw < 0 && jt < 0 && arm <= 0) return; const reikt = jt > UIT - .34 && jt < LOS + .16; arm = klem(arm + (reikt ? dt / .24 : -dt / .4)); const [straal0, hoog] = ROND[v.nr], greep = armJ.omheen(+(straal0 * KLEIN).toFixed(4));
+    const y = joyce.rotation.y, lijf = ([l, o, z]) => new T.Vector3(l * Math.cos(y) + z * Math.sin(y), o, -l * Math.sin(y) + z * Math.cos(y));
     if (arm > 0) {
-      const laag = zacht((jt - UIT - .08) / .32); s1.copy(links).multiplyScalar(meng(.62, .3, laag)).addScaledVector(voor, meng(-.5, .9, laag)).normalize(); const z = new T.Vector3(0, -1, 0).addScaledVector(links, meng(.3, .1, laag)); z.addScaledVector(s1, -z.dot(s1)).normalize();
-      q1.setFromRotationMatrix(M.makeBasis(s1.clone().cross(z), s1, z)); bot.pols.getWorldQuaternion(q0).slerp(q1, zacht(arm)); bot.pols.parent.getWorldQuaternion(q2).invert(); bot.pols.quaternion.copy(q2.multiply(q0));
-      const dicht = zacht((jt - UIT + .05) / .12) * (1 - zacht((jt - HOUD + .05) / .1)); bot.vingers.forEach((v, i) => v.quaternion.multiply(q0.setFromAxisAngle(XAS, -zacht(arm) * dicht * [.3, .35, .3][i % 3]))); bot.pols.updateMatrixWorld(true);
+      let h = VANG; if (jt > UIT) h = tussen(VANG, DRAAG, zacht((jt - UIT - .12) / .42)); if (jt > HOUD) h = tussen(DRAAG, DIP, zacht((jt - HOUD) / .15)); if (jt > HOUD + .15) h = tussen(DIP, GOOI, klem((jt - HOUD - .15) / .19) ** 1.6); if (jt < 0) h = GOOI;
+      joyce.updateMatrixWorld(true); const doel = armJ.schouder().add(lijf(h.p)); if (jt > UIT && jt < UIT + .3) doel.add(lijf([-.01, -.03, .06]).multiplyScalar(Math.sin((jt - UIT) / .3 * Math.PI)));      // haar arm geeft even mee
+      armJ.zet({ doel, pool: lijf([.3, -1, .2]), palm: lijf(h.palm), vinger: lijf(h.vinger), ruim: 30 }, zacht(arm)); armJ.hand(greep, zacht(arm), zacht((jt - UIT + .05) / .1) * (1 - zacht((jt - LOS + .05) / .07)));
     }
-    if (jt < 0) return; const palm = bot.vinger.getWorldPosition(new T.Vector3()); bot.pols.getWorldPosition(b); bot.pols.getWorldQuaternion(q0); palm.lerp(b, .22).addScaledVector(s1.set(0, 0, -1).applyQuaternion(q0), .024); const m = ding.m; m.visible = true; m.scale.setScalar(.72);
-    if (jt < UIT) { const k = jt / UIT; boog(m.position, jVan, jP, k, UIT); if (k > .8) m.position.lerp(palm, (k - .8) * 3); m.rotation.set((1 - k) * 6, 1, (1 - k) * 3); }
-    else if (jt < HOUD) { m.position.copy(palm); m.rotation.set(0, y, 0); if (was < UIT) meld?.(terug ? 'nogeens' : jn % 3); joyce.los = palm.clone(); }
+    if (jt < 0 || jt > LOS + VLIEG && !terug) { if (jt >= 0) m.visible = true; return; } m.visible = true;
+    if (jt < UIT) {                                                                          // naar haar hand, het laatste stuk draait het zo dat het erin past
+      const k = jt / UIT, wacht = armJ.schouder().add(lijf(VANG.p)).add(lijf([0, .06, -.08])); armJ.ding(m, greep, hoog, KLEIN); const naarQ = q.copy(m.quaternion), naarP = c.copy(m.position); wacht.lerp(naarP, zacht((k - .5) / .4)); boog(m.position, jVan, wacht, k, UIT);
+      m.rotation.set((1 - k) * 6, 1, (1 - k) * 3); m.quaternion.slerp(naarQ, zacht((k - .6) / .4)); m.scale.setScalar(meng(MAAT, KLEIN, k));
+    } else if (jt < LOS) { armJ.ding(m, greep, hoog, KLEIN); m.scale.setScalar(KLEIN); jLos.copy(m.position); jQ.copy(m.quaternion); v.los = m.quaternion.clone(); if (was < UIT) meld?.(terug ? 'nogeens' : jn % 3); }
     else {
-      const T1 = terug ? .6 : .7, k = (jt - HOUD) / T1, van = joyce.los || palm; if (terug) b.copy(hand.inKamer(.1, -.05, .3)); else b.set(-2.4, 1.2, -2.5);
-      if (terug && k >= 1) { if (was < HOUD + T1) meld?.('bonk'); const na = jt - HOUD - T1; m.position.copy(hand.inKamer(.1 + na * .25, -.05 - na * na * 2.6 + na * .35, .34 + na * .5)); m.rotation.set(na * 7, 1, na * 4); if (na > .7) { jt = -1; m.visible = false; } }
-      else if (k >= 1) { jt = -1; m.visible = false; } else { boog(m.position, van, b, k, T1); m.rotation.set(k * 6, y, k * 4); if (!terug) m.scale.setScalar(.72 * (1 - zacht((k - .85) / .15))); }
+      const k = (jt - LOS) / VLIEG, naar = terug ? b.copy(hand.inKamer(.1, -.05, .3)) : b.copy(thuis());
+      if (k < 1) { boog(m.position, jLos, naar, k, VLIEG); m.quaternion.copy(v.los ?? EEN).premultiply(q1.setFromAxisAngle(a.set(Math.cos(y + 1.57), 0, -Math.sin(y + 1.57)), k * 5)); if (!terug) m.quaternion.slerp(recht(v), zacht((k - .55) / .45)); m.scale.setScalar(meng(KLEIN, MAAT, k)); }
+      else { if (was < LOS + VLIEG) meld?.('bonk'); const na = jt - LOS - VLIEG; m.position.copy(hand.inKamer(.1 + na * .25, -.05 - na * na * 2.6 + na * .35, .34 + na * .5)); m.rotation.set(na * 7, 1, na * 4); m.scale.setScalar(MAAT); if (na > .7) { jt = -1; m.visible = false; } }
     }
   }
-  const herstel = () => { for (const [v, d] of stand) v.quaternion.copy(d); stand.length = 0; };
+  const herstel = () => armJ?.herstel();
   // Joyce is uit beeld: een halve worp vervalt, zodat ze bij terugkomst gewoon weer groet
   const stopJoyce = () => { if (jt < 0 && jw < 0 && arm <= 0) return; jt = jw = -1; arm = 0; jn = 0; vang.forEach(v => { v.m.visible = false; }); };
-  return { herstel, stopJoyce, worp, gooi(mik) { const u = gooi(mik); if (u) zelf = true; return u; }, werk, naarJoyce, joyceWerk, zwaai, get zwaait() { return worpT < .42; }, get joyceBezig() { return jt >= 0 || jw >= 0 || arm > 0; }, lijst, get jt() { return jt; } };
+  return { herstel, stopJoyce, worp, gooi(mik) { const u = gooi(mik); if (u) zelf = true; return u; }, werk, naarJoyce, joyceWerk, zwaai, get zwaait() { return worpT < .42; }, get joyceBezig() { return jw >= 0 || jt >= 0 && jt < LOS + .16 || arm > 0; }, get armJ() { return armJ; }, lijst, get jt() { return jt; } };
 }

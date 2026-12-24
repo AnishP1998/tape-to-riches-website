@@ -415,7 +415,7 @@ export async function start(canvas, haak) {
       const naarJou = Math.atan2(cam.position.x - joyce.position.x, cam.position.z - joyce.position.z), kijkt = -90 * rad + ((naarJou + 90 * rad + Math.PI) % (2 * Math.PI) - Math.PI) * joyceF; joyce.rotation.y = kijkt; const op = s > 9.5 ? 1 : veer((s - 5.55) / .25); joyce.scale.setScalar(Math.max(.01, op)); joyce.mixer.update(dt); werkJ.volg(); gooien.joyceWerk(joyce, dt, rustig, w => haak.joyce?.(w));
     } else { t6 = 0; gooien.stopJoyce(); }
 
-    ploeg.werk(dt, s, rustig);
+    ploeg.werk(dt, s, rustig, tijd);
     // dozen rollen achter elkaar over de baan, onder de scanner door naar het luik
     opBaan.forEach((m, i) => {
       const f = (tijd * .42 + i * 1.42) % 5.68, x = 3.3 + f; m.visible = (s > 6.5 && s < 8.05 || s > 9.5) && x < wand - .05 && f < 4.6; m.position.copy(V(x, 1.045, -2.4)); m.rotation.y = (i % 2 - .5) * .12;
