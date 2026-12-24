@@ -223,8 +223,8 @@ export function smelt(groep) {
 export function vormVan(naam) { return vorm(kop[naam][0]); }
 
 // Joyce, de duif en jouw handen: met skelet en bewegingen
-export async function figuur(naam, plaat, clips) {
-  const [p, n] = kop['_' + naam], g = await new T.GLTFLoader().parseAsync(buf.slice(p, p + n), '');
+export async function figuur(naam, plaat, clips, los) {                                   // los = een model dat apart is opgehaald (Dex en Ingrid)
+  const [p, n] = los ? [] : kop['_' + naam], g = await new T.GLTFLoader().parseAsync(los || buf.slice(p, p + n), '');
   const w = new T.Group(); w.add(g.scene);
   g.scene.traverse(m => {
     if (!m.isMesh) return;

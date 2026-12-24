@@ -3,6 +3,9 @@
 import * as T from './three.min.js';
 import { V, rad, telefoon, licht, zetTijd, materiaal, warm, model, blok, rol, verf, smelt, vormVan, figuur } from './wereld.js';
 import { maakHanden, kijkQ } from './handen.js';
+import { maakBonnen } from './bonnen.js';
+import { maakGooien } from './gooien.js';
+import { maakPloeg } from './ploeg.js';
 
 const klem = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), meng = (a, b, f) => a + (b - a) * f;
 const zacht = f => (f = klem(f), f * f * (3 - 2 * f)), deel = (s, a, b) => zacht((s - a) / (b - a));
@@ -20,16 +23,20 @@ export const PRODUCTEN = [
 const BEELD = [
   { o: [.25, 1.72, -1.75], k: [-.25, 1.12, 2.2], h: 56 },                                               // 0 begin
   { o: [.1, 1.62, .55], k: [.1, 1.02, 2.6], h: 52, t: { o: [0, 1.62, .2], k: [0, 1.0, 2.6] } },         // 1 kies iets
-  { o: [-.2, 1.74, -.86], k: [.0, .98, .1], h: 52 },                                                // 2 in de doos
+  { o: [-.2, 1.9, -.74], k: [.0, .96, .1], h: 52 },                                                // 2 in de doos
   { o: [.95, 1.42, -1.25], k: [-.08, 1.02, .05], h: 42, t: { k: [-.08, 1.1, .05], h: 45 } },                                               // 3 de duif
   { o: [-.2, 1.7, -.88], k: [.02, 1.02, .08], h: 52 },                                                  // 4 tape en label
-  { o: [-.6, 1.75, -1.2], k: [.28, 1.05, .1], h: 50, t: { k: [.3, 1.14, .1], h: 52 } },                                                 // 5 robot
-  { o: [-1.35, 1.6, -1.35], k: [-3.25, 1.02, .25], h: 48 },                                             // 6 Joyce
-  { o: [-2.0, 2.25, -1.35], k: [4.2, .72, .1], h: 62, t: { o: [-2.35, 2.2, -2.5], k: [2.6, 1.25, 1.35] } },                                                // 7 de muur
-  { o: [-3.1, 1.24, -1.56], k: [-3.23, 1.09, -2.72], h: 40, t: { o: [-3.3, 1.2, -1.3], k: [-3.3, 1.06, -2.72] } },                                              // 8 de computer
-  { o: [40.1, 1.55, -9.2], k: [40.1, 2.55, 0], h: 54 },                                                 // 9 de pakketberg
-  { o: [-.6, 2.05, -2.55], k: [1.2, 1.0, 1.6], h: 60 },                                                 // 10 de volgende ochtend
+  { o: [-.42, 1.5, -1.24], k: [.02, 1.06, .02], h: 46, t: { o: [-.36, 1.5, -1.3], k: [0, 1.08, .02], h: 46 } },                         // 5 elke bestelling anders
+  { o: [-.6, 1.75, -1.2], k: [.28, 1.05, .1], h: 50, t: { k: [.3, 1.14, .1], h: 52 } },                                                 // 6 robot
+  { o: [-1.3, 1.6, -1.45], k: [-3.0, 1.02, .4], h: 50 },                                               // 7 Joyce, met Dex en Ingrid erachter
+  { o: [-2.0, 2.25, -1.35], k: [4.2, .72, .1], h: 62, t: { o: [-2.35, 2.2, -2.5], k: [2.6, 1.25, 1.35] } },                                                // 8 de muur
+  { o: [-3.1, 1.24, -1.56], k: [-3.23, 1.09, -2.72], h: 40, t: { o: [-3.3, 1.2, -1.3], k: [-3.3, 1.06, -2.72] } },                                              // 9 de computer
+  { o: [40.1, 1.55, -9.2], k: [40.1, 2.55, 0], h: 54 },                                                 // 10 de pakketberg
+  { o: [-.6, 2.05, -2.55], k: [1.2, 1.0, 1.6], h: 60 },                                                 // 11 de volgende ochtend
 ];
+
+// p = het punt op de pagina, s = waar je in het magazijn bent. Bij punt 5 (elke bestelling anders) blijf je aan de bank staan, dus daar staat s stil op 4.
+const naarS = p => p <= 4 ? p : p <= 5 ? 4 : p - 1;
 
 export async function start(canvas, haak) {
   const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -81,7 +88,8 @@ export async function start(canvas, haak) {
     for (const j of [-1, 1]) zet(naam, x + j * .26, 1, 2.67, draai + j * 8, .95);
     const p = model(naam, x, 1, naam === 'p_theepot' ? 2.55 : 2.6, draai, 1.1); p.thuis = p.position.clone(); p.nr = i; p.draai = p.rotation.y; wereld.add(p); pakbaar.push(p);
   });
-  [[-3.1, .55, .3, .45], [-2.55, .36, .22, .4], [-.85, .62, .26, .45], [1.05, .42, .34, .45], [1.55, .45, .22, .4], [3.2, .6, .3, .45], [4.6, .5, .3, .45], [6.6, .62, .34, .45]].forEach(([x, ...m], i) => zet('karton_doos', x, 1.675, 2.6, (i % 3 - 1) * 6, m));
+  [[-3.1, .55, .3, .45], [-2.55, .36, .22, .4], [-.85, .62, .26, .45], [1.05, .42, .34, .45], [1.55, .45, .22, .4], [4.6, .5, .3, .45], [6.6, .62, .34, .45]].forEach(([x, ...m], i) => zet('karton_doos', x, 1.675, 2.6, (i % 3 - 1) * 6, m));
+  const plaats = model('karton_doos', 3.2, 1.675, 2.6, 6, [.6, .3, .45]); wereld.add(plaats);      // maakt plaats voor het krijtbord
   // rollenbaan
   zet('baan_begin', 2, 0, -2.4); for (let x = 3; x < 7.9; x++) zet('baan_midden', x, 0, -2.4); const scan = zet('baan_scanner', 3.3, 0, -2.4);
   // lampen boven het midden
@@ -221,6 +229,7 @@ export async function start(canvas, haak) {
 
   // ---------- jouw handen, de taperol, en wat er verder in de doos gaat ----------
   const hand = await maakHanden(wereld, cam), { links, rechts } = hand, tapeRol = new T.Group(), tr = model('tape_rol'); tr.rotation.z = Math.PI / 2; tapeRol.add(tr); tapeRol.scale.setScalar(.85); wereld.add(tapeRol);
+  const bonnen = maakBonnen(wereld, { maakDoos, vel, PRODUCTEN, hand, vlek });
   const erbij = [3, 0, 7].map(nr => { const m = model(PRODUCTEN[nr][0]); m.nr = nr; m.scale.setScalar(.72); m.visible = false; wereld.add(m); return m; }), beker = model('p_mok'); beker.scale.setScalar(.72); wereld.add(beker);
   // dozen op de rollenbaan
   const opBaan = [0, 1, 2, 3].map(i => { const m = model('karton_doos', 0, 0, 0, 0, [[.5, .4, .42], [.38, .3, .36], [.56, .28, .4], [.42, .46, .38]][i]); wereld.add(m); return m; });
@@ -231,12 +240,14 @@ export async function start(canvas, haak) {
   const munten = new T.InstancedMesh(verf(new T.CylinderGeometry(.034, .034, .012, 20), 0xFFC83D, 140), warm, 16); munten.frustumCulled = false; munten.castShadow = true; wereld.add(munten); let muntTijd = -9;
   const dummy = new T.Group();
 
+  const ploeg = maakPloeg(wereld, { vlek, collegas: haak.collegas, groteDag: haak.groteDag, plaats });
+
   // ---------- het scherm van de computer ----------
-  const schermMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), scherm = new T.Mesh(new T.PlaneGeometry(.632, .3555), schermMat);
+  const schermMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), scherm = new T.Mesh(new T.PlaneGeometry(.6345, .357), schermMat);
   // op een telefoon kun je over het scherm vegen: twee plaatjes naast elkaar, uSchuif = hoever je naar het volgende (+) of vorige (-) bent
   const veegMat = document.documentElement.classList.contains('raak') ? new T.ShaderMaterial({ uniforms: { uNu: { value: null }, uBuur: { value: null }, uSchuif: { value: 0 }, uHeeft: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'uniform sampler2D uNu,uBuur; uniform float uSchuif,uHeeft; varying vec2 vUv; void main(){ float x=vUv.x+uSchuif*1.03; vec3 k=vec3(.05,.13,.15); if(x>=0.&&x<=1.) k=texture2D(uNu,vec2(x,vUv.y)).rgb; else { x+=x<0.?1.03:-1.03; if(uHeeft>.5&&x>=0.&&x<=1.) k=texture2D(uBuur,vec2(x,vUv.y)).rgb; } gl_FragColor=vec4(k,1.); }' }) : null;
+    fragmentShader: 'uniform sampler2D uNu,uBuur; uniform float uSchuif,uHeeft; varying vec2 vUv; void main(){ float x=vUv.x+uSchuif*1.03; float z=x+(uSchuif>0.?-1.03:1.03); vec3 a=texture2D(uNu,vec2(clamp(x,0.,1.),vUv.y),-.6).rgb,b=texture2D(uBuur,vec2(clamp(z,0.,1.),vUv.y),-.6).rgb,k=vec3(.05,.13,.15); if(x>=0.&&x<=1.) k=a; else if(uHeeft>.5&&z>=0.&&z<=1.) k=b; gl_FragColor=vec4(k,1.); }' }) : null;
   scherm.position.copy(V(-3.3, 1.1, -2.712)); scherm.rotation.y = Math.PI; wereld.add(scherm);
   const lader = new T.TextureLoader(), platen = {};
   const laad = async url => { const t = platen[url] ??= await lader.loadAsync(url); t.colorSpace = T.LinearSRGBColorSpace; t.anisotropy = 4; return t; };
@@ -291,25 +302,35 @@ export async function start(canvas, haak) {
 
   // ---------- meekijken en aantikken ----------
   const straal = new T.Raycaster(), muis = new T.Vector2(9, 9); let gekozen = 1, zelf = false, zweeft = null, weggejaagd = false, wegTijd = 0, mx0 = 0, my0 = 0;
-  const licht2 = materiaal(); licht2.uniforms.uOp.value = .16;
+  const gooien = maakGooien(wereld, { PRODUCTEN, hand, doos, straal }), licht2 = materiaal(); licht2.uniforms.uOp.value = .16;
   const wijs = e => { const r = canvas.getBoundingClientRect(); muis.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); };
   const raak = lijst => { straal.setFromCamera(muis, cam); const t = straal.intersectObjects(lijst, true)[0]; return t && lijst.find(o => { let x = t.object; while (x) { if (x === o) return true; x = x.parent; } }); };
   addEventListener('pointermove', e => { wijs(e); if (e.pointerType === 'mouse') { mx0 = e.clientX / innerWidth - .5; my0 = e.clientY / innerHeight - .5; } }, { passive: true });
   addEventListener('click', e => {
     if (e.target.closest('a,button,input,form,header')) return; wijs(e);
     if (s < 1.45) { const p = raak(pakbaar.slice(0, 8)); if (p) kies(p.nr); }
+    else if (s > 1.7 && s < 2.35) { straal.setFromCamera(muis, cam); werp(true); }
     else if (s > 2.4 && s < 3.5) { straal.setFromCamera(muis, cam); const m = straal.ray.distanceToPoint(A.copy(duif.position).setY(duif.position.y + .2)); if (m < .28) jaag(); }
   });
   function kies(nr) { if (nr !== gekozen && q > .1) straks = nr; else gekozen = nr; zelf = true; haak.gekozen?.(PRODUCTEN[nr]); }
   let kopDraai = 0, hadVast = 0, zit = 0, voorbij = false, landT = -9, haast = false; const trek = () => { if (vastNog <= 0) return false; vastNog = Math.min(vastNog, .7); return true; };
+  function werp(mik) { if (s < 1.7 || s > 2.35 || t2 < .9) return; const u = gooien.gooi(mik); if (u) haak.worp?.(u); }
+  function naarJoyce() { if (s < 5.7 || s > 6.35) return; joyceF = 0; t6 = 3.2; if (gooien.naarJoyce()) haak.joyce?.('gooi'); }
   function jaag() { if (weggejaagd || s < 2.5) return; weggejaagd = true; wegTijd = tijd; haak.weg?.(); }
   let weg = 0, rolt = 0, qT = 0, q = 0, straks = null, t2 = 0, t4 = 0, t6 = 0, t9 = 0, joyceF = 1, huppel = -9, hint = -9, hintNr = 0, volg = 0, klok = 0, vastNog = 0, hangt = 0, ronde = -1;
 
   // ---------- elke tel tekenen ----------
-  const aanraak = document.documentElement.classList.contains('raak'); let s = 0, doel = 0, tijd = 0, wasS = 0, vaart = 0, opRit = false; const o1 = new T.Vector3(), k1 = new T.Vector3(), o2 = new T.Vector3(), k2 = new T.Vector3(); let staand = false;
+  const aanraak = document.documentElement.classList.contains('raak'); let s = 0, p0 = 0, doel = 0, tijd = 0, wasS = 0, vaart = 0, opRit = false; const o1 = new T.Vector3(), k1 = new T.Vector3(), o2 = new T.Vector3(), k2 = new T.Vector3(); let staand = false;
   const maat = () => { const b = canvas.clientWidth, h = canvas.clientHeight; if (!b || !h) return; gl.setSize(b, h, false); cam.aspect = b / h; staand = b / h < .85; gl.getDrawingBufferSize(licht.uMaat.value); };
   new ResizeObserver(maat).observe(canvas); maat();
-  const beeld = (i, o, k) => { const b = staand && BEELD[i].t ? { ...BEELD[i], ...BEELD[i].t } : BEELD[i]; if (i === 8 && staand && klaar.vrij) b.o = [-3.3, 1.17, -1.62];   // dichter op het scherm, want daar veeg je over
+  // Telefoon: zo dichtbij dat het hele computerscherm er net op past, en niet achter het logo (dat loopt tot 100 bij 60 punten)
+  const schermPlek = b => {
+    const B = canvas.clientWidth, v = Math.max(110, Math.min(klaar.vrij - 34, canvas.clientHeight)), a = B / v, half = Math.tan(20 * rad) * Math.max(1, Math.sqrt(1.05 / a));
+    const d = Math.max(.632 / (.78 * 2 * half * a), .3555 / (.68 * 2 * half)), punt = 2 * d * half / v, hoog = .3555 / punt, breed = .632 / punt, rand = (v - hoog) / 2, zij = (B - breed) / 2;
+    const neer = klem(62 - rand, 0, rand - 14), opzij = rand + neer < 60 ? klem(104 - zij, 0, zij - 12) : 0;
+    b.o = [-3.3 + opzij * punt, 1.17 + neer * punt, -2.72 + d]; b.k = [-3.3 + opzij * punt, 1.075 + neer * punt, -2.72];
+  };
+  const beeld = (i, o, k) => { const b = staand && BEELD[i].t ? { ...BEELD[i], ...BEELD[i].t } : BEELD[i]; if (i === 9 && staand && klaar.vrij) schermPlek(b);   // dichter op het scherm, want daar veeg je over
     o.copy(V(...b.o)); k.copy(V(...b.k)); return b.h; };
 
   function zetAlles(dt) {
@@ -352,13 +373,13 @@ export async function start(canvas, haak) {
     } else duif.nu = null;
     // stap 4: dicht, tape, label, en daarna naar de rollenbaan
     // t4 loopt zolang je blijft staan: 0-1 flappen, 1.3-2.6 tape, 2.9-4 label, 6 doos weg, 7-8 een nieuwe. Loop je door, dan maakt hij hem snel af.
-    const was4 = t4; if (s < 3.72) t4 = 0; else if (s < 4.18) t4 += s > 3.8 ? dt * (haast ? 2.6 : 1) : 0; else if (s > 4.5) t4 = 4.6; else t4 = t4 > 5.9 ? t4 + dt * 7 : Math.min(4.6, t4 + dt * 14); if (t4 > 8.2) t4 = 0;
-    if (was4 < 4 && t4 >= 4 && t4 < 5 && s < 4.4) { muntTijd = tijd; haast = false; haak.verstuurd?.(); }      // Faster! geldt tot de volgende munten
-    weg = deel(s, 4.28, 4.8); rolt = deel(s, 8.2, 8.52); const nieuw4 = t4 > 6.95;
+    const was4 = t4; if (p0 < 3.72) t4 = 0; else if (p0 < 4.18) t4 += p0 > 3.8 ? dt * (haast ? 2.6 : 1) : 0; else if (p0 > 4.5) t4 = 4.6; else t4 = t4 > 5.9 ? t4 + dt * 7 : Math.min(4.6, t4 + dt * 14); if (t4 > 8.2) t4 = 0;
+    if (was4 < 4 && t4 >= 4 && t4 < 5 && p0 < 4.4) { muntTijd = tijd; haast = false; haak.verstuurd?.(); }      // Faster! geldt tot de volgende munten
+    weg = deel(p0, 4.24, 4.62); rolt = deel(s, 8.2, 8.52); const nieuw4 = t4 > 6.95;
     doos.stand(nieuw4 ? 0 : klem((t4 - .15) / .95), nieuw4 ? 0 : klem((t4 - 1.45) / 1.1), nieuw4 ? 0 : klem((t4 - 3.3) / .25)); doos.visible = s < 9.5;
     zit = meng(zit, duif.visible && !weggejaagd && !wandelt && komt > .82 ? 1 : 0, 1 - Math.exp(-dt * 11)); if (zit > .002 && t4 === 0) doos.zetFlappen(OPEN.map((o, i) => i === 2 ? meng(o, 128, zit) : o));      // zijn gewicht duwt de achterflap opzij
     for (let i = 0; i < 16; i++) {
-      const t = tijd - muntTijd - i * .018, a = i * 2.4, leeft = t > 0 && t < 1.15 && s < 4.9 && s > 3.7;
+      const t = tijd - muntTijd - i * .018, a = i * 2.4, leeft = t > 0 && t < 1.15 && p0 < 4.9 && p0 > 3.7;
       dummy.position.copy(V(.05 + Math.cos(a) * t * (.35 + i % 4 * .12), 1.26 + t * (2.5 + i % 5 * .22) - t * t * 3.1, Math.sin(a) * t * .5)); dummy.rotation.set(t * 9 + i, i, t * 7); dummy.scale.setScalar(leeft ? klem((1.15 - t) * 5) : 0); dummy.updateMatrix(); munten.setMatrixAt(i, dummy.matrix);
     }
     munten.instanceMatrix.needsUpdate = true; munten.visible = tijd - muntTijd < 1.6;
@@ -388,11 +409,12 @@ export async function start(canvas, haak) {
     // stap 6: Joyce
     const j = s > 9.5 ? 1 : klem((s - 5.35) / .3); tafel.visible = j > 0; tafel.scale.setScalar(Math.max(.01, veer(j))); joyce.visible = s > 9.5 || s > 5.55; doosJ.visible = j > .8;
     if (joyce.visible) {
-      t6 = s > 5.72 && s < 6.4 || s > 9.7 ? t6 + dt : 0; const zwaait = t6 > 0 && t6 % 13 < 3; joyceF = meng(joyceF, zwaait ? 1 : 0, 1 - Math.exp(-dt * 6)); joyce.speel(zwaait ? 'zwaai' : 'inpakken', false, .4); joyce.position.copy(V(meng(-2.975, -2.75, joyceF), 0, meng(-.08, .02, joyceF)));
-      const naarJou = Math.atan2(cam.position.x - joyce.position.x, cam.position.z - joyce.position.z), kijkt = -90 * rad + ((naarJou + 90 * rad + Math.PI) % (2 * Math.PI) - Math.PI) * joyceF; joyce.rotation.y = kijkt; const op = s > 9.5 ? 1 : veer((s - 5.55) / .25); joyce.scale.setScalar(Math.max(.01, op)); joyce.mixer.update(dt);
+      t6 = s > 5.72 && s < 6.4 || s > 9.7 ? t6 + dt : 0; const zwaait = t6 > 0 && t6 % 13 < 3 && !gooien.joyceBezig; joyceF = meng(joyceF, zwaait ? 1 : 0, 1 - Math.exp(-dt * 6)); joyce.speel(zwaait ? 'zwaai' : 'inpakken', false, .4); joyce.position.copy(V(meng(-2.975, -2.75, joyceF), 0, meng(-.08, .02, joyceF)));
+      const naarJou = Math.atan2(cam.position.x - joyce.position.x, cam.position.z - joyce.position.z), kijkt = -90 * rad + ((naarJou + 90 * rad + Math.PI) % (2 * Math.PI) - Math.PI) * joyceF; joyce.rotation.y = kijkt; const op = s > 9.5 ? 1 : veer((s - 5.55) / .25); joyce.scale.setScalar(Math.max(.01, op)); joyce.mixer.update(dt); gooien.joyceWerk(joyce, dt, rustig, w => haak.joyce?.(w));
       const c2 = tijd % 6; doosJ.stand(joyceF > .5 ? 0 : klem((c2 - 1.5) / 1), joyceF > .5 ? 0 : klem((c2 - 3) / 1), 0);
     }
 
+    ploeg.werk(dt, s, rustig);
     // dozen rollen achter elkaar over de baan, onder de scanner door naar het luik
     opBaan.forEach((m, i) => {
       const f = (tijd * .42 + i * 1.42) % 5.68, x = 3.3 + f; m.visible = (s > 6.5 && s < 8.05 || s > 9.5) && x < wand - .05 && f < 4.6; m.position.copy(V(x, 1.045, -2.4)); m.rotation.y = (i % 2 - .5) * .12;
@@ -409,11 +431,11 @@ export async function start(canvas, haak) {
 
   function camera(dt) {
     // bij elk blok staat de camera even stil, ertussen loopt hij
-    let i = klem(Math.floor(s), 0, BEELD.length - 1), f = s - i; const j = Math.min(i + 1, BEELD.length - 1); let sprong = false;
-    if ((i === 8 || i === 9) && j !== i) { sprong = true; }
+    let i = klem(Math.floor(p0), 0, BEELD.length - 1), f = p0 - i; const j = Math.min(i + 1, BEELD.length - 1); let sprong = false;
+    if ((i === 9 || i === 10) && j !== i) { sprong = true; }
     f = zacht((f - .14) / .72);
-    let h; if (sprong) { const n = s - i < (i === 8 ? .56 : .5) ? i : j; h = beeld(n, o1, k1); if (n === 8) { const u = klem((s - 8.1) / .4); beeld(8, o1, k1); o2.copy(V(5.9, 1.55, -2.0)); k2.copy(V(8.4, 1.15, -2.45)); if (u > 0) { const u1 = zacht(u / .55), u2 = klem((u - .5) / .5); o2.copy(V(3.3, 1.75, -2.25)); k2.copy(V(8.4, 1.0, -2.4)); o1.lerp(o2, u1); o1.y += Math.sin(u1 * Math.PI) * .2; k1.lerp(k2, zacht(u / .42)); o2.copy(V(7.5, 1.52, -2.4)); o1.lerp(o2, u2 * u2 * (1.6 - .6 * u2)); k1.lerp(k2.copy(V(10, 1.4, -2.4)), u2); h = meng(h, 62, u); } } else if (n === 9 && !rustig) { const u = Math.min(zacht((s - 8.6) / .34), zacht((t9 - .4) / 3.8)); o2.copy(V(40.1, .7, -7.6)); k2.copy(V(40.1, 6.6, 0)); o1.lerpVectors(o2, o1, u); k1.lerpVectors(k2, k1, u); h = meng(70, h, u); o1.x += Math.sin(tijd * 47) * .012 * schud; o1.y += Math.sin(tijd * 53) * .02 * schud; } }
-    else { const h1 = beeld(i, o1, k1), h2 = beeld(j, o2, k2); h = meng(h1, h2, f); o1.lerp(o2, f); const top = Math.sin(f * Math.PI); o1.y += top * (i === 7 ? .3 : .12); k1.lerp(k2, f); if (i === 7) k1.y += top * .45; }
+    let h; if (sprong) { const n = p0 - i < (i === 9 ? .56 : .5) ? i : j; h = beeld(n, o1, k1); if (n === 9) { const u = klem((p0 - 9.1) / .4); beeld(9, o1, k1); o2.copy(V(5.9, 1.55, -2.0)); k2.copy(V(8.4, 1.15, -2.45)); if (u > 0) { const u1 = zacht(u / .55), u2 = klem((u - .5) / .5); o2.copy(V(3.3, 1.75, -2.25)); k2.copy(V(8.4, 1.0, -2.4)); o1.lerp(o2, u1); o1.y += Math.sin(u1 * Math.PI) * .2; k1.lerp(k2, zacht(u / .42)); o2.copy(V(7.5, 1.52, -2.4)); o1.lerp(o2, u2 * u2 * (1.6 - .6 * u2)); k1.lerp(k2.copy(V(10, 1.4, -2.4)), u2); h = meng(h, 62, u); } } else if (n === 10 && !rustig) { const u = Math.min(zacht((p0 - 9.6) / .34), zacht((t9 - .4) / 3.8)); o2.copy(V(40.1, .7, -7.6)); k2.copy(V(40.1, 6.6, 0)); o1.lerpVectors(o2, o1, u); k1.lerpVectors(k2, k1, u); h = meng(70, h, u); o1.x += Math.sin(tijd * 47) * .012 * schud; o1.y += Math.sin(tijd * 53) * .02 * schud; } }
+    else { const h1 = beeld(i, o1, k1), h2 = beeld(j, o2, k2); h = meng(h1, h2, f); o1.lerp(o2, f); const top = Math.sin(f * Math.PI); o1.y += top * (i === 8 ? .3 : .12); k1.lerp(k2, f); if (i === 8) k1.y += top * .45; }
     if (!rustig) { o1.x += Math.sin(tijd * .5) * .012 + mx0 * .09; o1.y += Math.sin(tijd * .8) * .007 - my0 * .05; }
     // pak je iets, dan stap je naar de stelling en weer terug
     if (q > 0 && q < 1 && s < 2) { const n = zacht(q / .36) * (1 - zacht((q - .56) / .44)), t = pakbaar[gekozen].thuis; o1.lerp(o2.set(t.x - .1, 1.6, t.z + .8), n); k1.lerp(k2.set(t.x - .02, 1.06, t.z), n * .85); }
@@ -455,10 +477,9 @@ export async function start(canvas, haak) {
     else { doos.quaternion.identity(); doos.scale.setScalar(1); }
     if (til) P1.lerp(P2.copy(hand.inKamer(.02, -1.15, .5)), til);
     if (weg > 0 || rolt > 0) { P1.copy(V(meng(0, 2.55, weg) + rolt * 5.6, meng(.8, 1.045, weg) + Math.sin(weg * Math.PI) * .75, meng(0, -2.4, weg))); doos.rotation.y = -weg * Math.PI / 2; }
-    const schudt = s > 1.8 && s < 2.3 && t2 > 4.6 ? klem(1 - Math.abs((t2 - 4.6) % 8 - .9) / .55) : 0; doos.rotation.y += Math.sin(tijd * 17) * .02 * schudt;      // even schudden, dan past het
     doos.position.copy(P1); doos.updateMatrixWorld(true);
     if (neer < .8) for (const h of hand.beide) hand.vlak(h, 'draag', opDoos(doos, .25 * h.kant, .23, -.07), V(h.kant, 0, 0).applyQuaternion(doos.quaternion), V(0, .38, 1).applyQuaternion(doos.quaternion), 'reiken', { duur: .4, ruim: .055 });
-    if (schudt > 0 || s > 1.8 && s < 2.3 && t2 > 4.6 && (t2 - 4.6) % 8 < 1.8) for (const h of hand.beide) hand.vlak(h, 'schud', opDoos(doos, .25 * h.kant, .27, -.06), P2.copy(V(h.kant, 0, 0)).clone(), V(0, .25, 1), 'reiken', { duur: .35, ruim: .055 });
+    gooien.werk(dt, s, t2, doosDicht, rustig);
     if (til > 0 || t4 > 5.85 && t4 < 6.2 || t4 > 7 && t4 < 7.95) for (const h of hand.beide) hand.vlak(h, 'doosweg', opDoos(doos, .25 * h.kant, .22, -.04), V(h.kant, 0, 0), V(0, .3, 1), 'reiken', { duur: .3, ruim: .055 });
     onderDoos[0].position.copy(doos.position).add(A.set(0, .003, 0)); onderDoos[0].visible = neer === 1 && weg < .04 && til < .05 && s < 9.5;
 
@@ -490,7 +511,7 @@ export async function start(canvas, haak) {
     let n = 0; erbij.forEach(m => {
       m.visible = false; if (m.nr === gekozen || n > 1) return; const k = n++, van = [1.25, 2.55][k], h = [links, rechts][k], t = t2 - van; if (t <= 0 || s < 1.86 || s > 4.3) return;
       m.visible = !doosDicht; const [x, z] = LIG[k + 1], draai = PRODUCTEN[m.nr][1] * h.kant;
-      if (t < .75) { P1.copy(hand.inKamer(.34 * h.kant, -.62, .4)).lerp(P2.copy(V(x * .8, 1.235, z)), zacht(t / .62)); P1.y += Math.sin(zacht(t / .62) * Math.PI) * .1; legNeer(m, P1, yaw, draai); hand.pak(h, 'bij' + k, korte(m.nr), P1, yaw, undefined, { duur: .12 }); }
+      if (t < .75) { P1.copy(hand.inKamer(.34 * h.kant, -.62, .4)).lerp(P2.copy(V(x * .8, 1.235, z)), zacht(t / .62)); P1.y += Math.sin(zacht(t / .62) * Math.PI) * .1; legNeer(m, P1, yaw, draai); if (!gooien.zwaait) hand.pak(h, 'bij' + k, korte(m.nr), P1, yaw, undefined, { duur: .12 }); }
       else inDoos(m, draai, k + 1, t - .75, true);
     });
 
@@ -499,7 +520,7 @@ export async function start(canvas, haak) {
 
     // vouwen, tapen, label
     tapeRol.visible = false;
-    if (s > 3.72 && s < 4.2 && t4 < 6) {
+    if (p0 > 3.72 && p0 < 4.2 && t4 < 6) {
       if (t4 < 1.28) for (const h of hand.beide) {                                          // tegen de buitenkant van de zijflappen: omhoog en dan plat
         const w = doos.hoek[h.kant > 0 ? 1 : 0] * rad, u = h.kant, r = P1.set(Math.sin(w) * u, Math.cos(w), 0), nn = P2.set(Math.cos(w) * u, -Math.sin(w), 0);
         const pt = opDoos(doos, .245 * u, .405, -.05).addScaledVector(r, .13); hand.vlak(h, 'flap', pt, nn.clone(), V(0, 0, 1).addScaledVector(r, .35), 'flap_duwen', { duur: .3, los: true, ruim: .012 });
@@ -521,23 +542,27 @@ export async function start(canvas, haak) {
     if (vastNog > .15 && vastNog < 4.3 && s > 4.8 && s < 5.6) { doos2.updateMatrixWorld(true); for (const h of hand.beide) hand.vlak(h, 'trek', opDoos(doos2, .25 * h.kant, .2, -.06), V(h.kant, 0, 0).applyQuaternion(doos2.quaternion), V(0, .2, 1).applyQuaternion(doos2.quaternion), 'reiken', { duur: .35, ruim: .055 }); }
 
     // Joyce zwaait, jij zwaait terug
-    if (t6 > .7 && t6 < 2.9 && s > 5.72 && s < 6.4) { const w = Math.sin(t6 * 9.5) * .34; hand.stuur(rechts, 'zwaai', hand.inKamer((staand && klaar.vrij ? .19 : .27) + w * .05, staand ? (klaar.vrij ? -.15 : -.1) : -.2, .56), Q1.copy(hand.camQ).multiply(kijkQ(c(w, 1, .12), c(0, -.12, -1).negate().multiplyScalar(-1))), 'reiken', { duur: .4, los: true, vast: .5 }); }
+    if (t6 > .7 && t6 < 2.9 && !gooien.joyceBezig && s > 5.72 && s < 6.4) { const w = Math.sin(t6 * 9.5) * .34; hand.stuur(rechts, 'zwaai', hand.inKamer((staand && klaar.vrij ? .19 : .27) + w * .05, staand ? (klaar.vrij ? -.15 : -.1) : -.2, .56), Q1.copy(hand.camQ).multiply(kijkQ(c(w, 1, .12), c(0, -.12, -1).negate().multiplyScalar(-1))), 'reiken', { duur: .4, los: true, vast: .5 }); }
 
     // de volgende ochtend: proost
     beker.visible = s > 9.55; if (beker.visible) { const hef = .5 - .5 * Math.cos(klem((tijd % 7) / 2.6) * Math.PI * 2); P1.copy(hand.inKamer(staand ? .1 : .2, (staand ? -.13 : -.22) + hef * .07, .58)); Q1.copy(yaw).multiply(Q2.setFromAxisAngle(A.set(1, 0, 0), hef * .22)); legNeer(beker, P1, Q1, 25); hand.pak(rechts, 'proost', 'mok', P1, Q1, 'houd_mok', { duur: .4 }); }
+    // punt 5: elke bestelling anders
+    bonnen.werk(dt, p0 < 4.5 || p0 > 5.6 ? 0 : deel(p0, 4.56, 4.8) * (1 - deel(p0, 5.22, 5.48)), p0 > 4.7 && p0 < 5.2, tijd, mx0, my0, rustig, b => haak.bon?.(b));
+
+    if (gooien.zwaait) gooien.zwaai();
     hand.werk(dt);
   }
 
-  const klaar = { vrij: 0, hand, doos, doos2, zet(x) { if (Math.abs(x - doel) > 1.5) s = x; doel = x; }, spring(x) { doel = s = x; }, kies, jaag, toon, schuif, laad, trek, vlug() { haast = true; }, get s() { return s; }, wereld, cam, gl,
+  const klaar = { vrij: 0, ploeg, hand, doos, doos2, zet(x) { if (Math.abs(x - doel) > 1.5) s = naarS(p0 = x); doel = x; }, spring(x) { doel = p0 = x; s = naarS(x); }, kies, jaag, toon, schuif, laad, trek, werp, naarJoyce, bonnen, gooien, volgendeBon: () => bonnen.volgende(), vlug() { haast = true; }, get s() { return p0; }, wereld, cam, gl,
     teken(dt = .016) {
-      tijd += dt; const stap = doel - s, weg = Math.abs(stap), heen = stap > 0, glad = 1 - Math.exp(-dt * 7);
+      tijd += dt; const stap = doel - p0, weg = Math.abs(stap), heen = stap > 0, glad = 1 - Math.exp(-dt * 7);
       // over de band en door de nacht: altijd in hetzelfde rustige tempo, hoe hard je ook scrolt
-      const tempo = rustig || !weg ? 0 : heen ? (s >= 8 && s < (doel > 9.02 ? 9 : 8.97) ? .19 : s >= 9 && s < 9.97 ? .4 : 0) : s > 8.03 && s <= 10 ? .62 : 0;
+      const tempo = rustig || !weg ? 0 : heen ? (p0 >= 9 && p0 < (doel > 10.02 ? 10 : 9.97) ? .19 : p0 >= 10 && p0 < 10.97 ? .4 : 0) : p0 > 9.03 && p0 <= 11 ? .62 : 0;
       vaart = tempo ? vaart + (tempo - vaart) * (1 - Math.exp(-dt * 3.5)) : 0;
       if (tempo && weg > .25) { if (!opRit) haak.rit?.(opRit = true); } else if (opRit && (!tempo || weg < .04)) haak.rit?.(opRit = false);
       let zet = Math.min(weg * glad, tempo ? vaart * dt : (aanraak ? 2.4 * (weg > 1.05 ? 4 : 1) : 99) * dt);
-      if (!tempo && !rustig) { const grens = heen ? [8, 9].find(g => s < g && s + zet > g) : s > 10 ? 10 : 0; if (grens) zet = Math.abs(grens - s); }      // niet over het begin van de rit heen schieten
-      s = rustig ? doel : s + Math.sign(stap) * zet; if (Math.abs(doel - s) < .0005) s = doel; zetAlles(dt); camera(dt); metHanden(dt); wasS = s; haak.stap?.(s); for (const d of [doos, doos2, doosJ]) d.klaarFlappen(); gl.render(wereld, cam); } };
+      if (!tempo && !rustig) { const grens = heen ? [9, 10].find(g => p0 < g && p0 + zet > g) : p0 > 11 ? 11 : 0; if (grens) zet = Math.abs(grens - p0); }      // niet over het begin van de rit heen schieten
+      p0 = rustig ? doel : p0 + Math.sign(stap) * zet; if (Math.abs(doel - p0) < .0005) p0 = doel; s = naarS(p0); zetAlles(dt); camera(dt); metHanden(dt); wasS = s; haak.stap?.(p0); for (const d of [doos, doos2, doosJ]) d.klaarFlappen(); gl.render(wereld, cam); } };
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); loopt = false; haak.kapot?.(); });
   let wees = null, vorig = 0, loopt = true, traag = .016, beelden = 0, scherp = gl.getPixelRatio(), som = 0, tel = 0, zwaar = 0;
   if (telefoon) gl.shadowMap.autoUpdate = false;

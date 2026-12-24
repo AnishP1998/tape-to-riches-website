@@ -82,7 +82,7 @@ main{position:relative;z-index:2;pointer-events:none}
 .zeg b,.doe{color:var(--geel)}
 .blader{display:flex;align-items:center;gap:12px}
 .blader .pijl{color:var(--inkt)}
-.ook{list-style:none;margin:6px 0 0;padding:0;min-height:374px}   /* vaste hoogte: de titel verspringt niet als je een ander plan opent */
+.ook{list-style:none;margin:6px 0 0;padding:0;min-height:303px}   /* vaste hoogte: de titel verspringt niet als je een ander plan opent */
 .ook li{font-size:17px;margin-bottom:.3em}
 .ook summary{list-style:none;cursor:pointer;position:relative;padding-left:28px}.ook summary::-webkit-details-marker{display:none}
 .ook b{display:block;font-size:20px;font-weight:900}
@@ -129,7 +129,7 @@ footer.voet .aloo-credit{opacity:1!important}
   .tekst .prijs{font-size:14px;margin-top:10px}
   .ook{min-height:202px}.ook li{font-size:13px;line-height:1.3;margin-bottom:0}.ook b{display:inline;font-size:14px}
   .ook summary{padding-block:4px}.ook summary::before{top:6px;width:7px;height:7px;border-width:0 3px 3px 0}.ook details p{font-size:13px;line-height:1.3;margin:0 0 .3em 28px!important}
-  .tekst .meer{font-size:14px;line-height:1.3}
+  .tekst .meer{font-size:14px;line-height:1.3}#evening .meer{display:none}
   .hint{position:static;font-size:14px;margin-top:8px!important}
   #nieuws .brief{flex-wrap:nowrap}
 }
@@ -146,6 +146,7 @@ footer.voet .aloo-credit{opacity:1!important}
   .tekst .knop{font-size:18px;padding:.55em 1.3em;min-height:48px;margin-top:4px}
   .tekst .prijs{font-size:15px;margin:14px 0 0}
   .tekst .zeg{margin:12px 0 0!important}.tekst .zeg:empty{display:none}
+  #geworpen,#gevangen,#wens{display:block!important;min-height:1.36em}#wens{min-height:2.72em}   /* plek vrijhouden, anders verspringt de knop onder je duim */
   .tekst .hint{font-size:16px;margin-top:20px!important}
   .ook summary{padding-block:9px}.ook summary::before{top:14px}.ook details p{margin-bottom:.2em!important}
   footer.voet .logo{display:none}
@@ -155,7 +156,7 @@ footer.voet .aloo-credit{opacity:1!important}
   .plat #beeld{height:calc(var(--vrij,45vh) + 20px)}.plat #beeld::after{bottom:-2px}
 }
 @media(max-width:900px) and (max-aspect-ratio:85/100) and (max-height:600px){   /* kleine telefoon: meer beeld, minder tekst */
-  #top .meer{display:none}.tekst .logo{width:min(200px,54vw)}
+  #top .meer,#orders .meer,#help .meer,#evening .meer{display:none}.tekst .logo{width:min(200px,54vw)}
   .ook summary{padding-block:5px}.ook summary::before{top:10px}#later .tekst p{font-size:15px}.ook details p{font-size:14.5px!important}.tekst .hint{margin-top:14px!important}
 }
 .plat [data-drie]{display:none}
@@ -185,22 +186,24 @@ footer.voet .aloo-credit{opacity:1!important}
 <section class="stop" id="pick"><div class="tekst">
   <h2>Pick something</h2>
   <p>This is your shelf. <b class="doe" data-drie><span class="tik">Click</span> a product to pick it.</b></p>
-  <p class="meer">You decide what goes where. Keep the busy stuff near the bench and you walk less. After closing you can swap everything around, because tomorrow people want something else.</p>
+  <p class="meer">You decide what goes where. Keep the busy stuff near the bench and you walk less.</p>
   <button class="knop geel" id="verras" data-drie type="button">Surprise me</button>
   <p class="zeg" id="gekozen" aria-live="polite" style="margin-top:18px"></p>
   <p class="hint"><i></i><span><span class="veeg">Scroll</span> to pack it</span></p>
 </div></section>
 
 <section class="stop" id="pack"><div class="tekst">
-  <h2>In the box</h2>
-  <p>Right product, right order, before the clock runs out.</p>
-  <p class="meer">Rush orders pay double, if you're quick. Sneakers make you faster. With gloves you carry more at once.</p>
+  <h2>Or just throw it</h2>
+  <p>Land it in the box and it counts. <b class="doe" data-drie><span class="tik">Click</span> anywhere to throw.</b></p>
+  <p class="meer">It has to be the right product, and the clock is running. Quiet moment? Stack a tower of boxes, or shake a can of Panic Pigeon and let go.</p>
+  <button class="knop geel" id="werp" data-drie type="button">Throw!</button>
+  <p class="zeg" id="geworpen" aria-live="polite" style="margin-top:18px"></p>
   <p class="hint"><i></i><span><span class="veeg">Scroll</span> to keep going</span></p>
 </div></section>
 
 <section class="stop" id="pigeon"><div class="tekst">
   <h2>Hey!</h2>
-  <p>The pigeon steals from open boxes. Run at it and you get your stuff back.</p>
+  <p>The pigeon steals from open boxes. Run at it, or throw something, and you get your stuff back.</p>
   <p class="meer">It waits until you're at the shelf, then helps itself. Only the teapot is too heavy. It did try.</p>
   <button class="knop geel" id="shoo" data-drie type="button">Shoo!</button>
   <p class="zeg" id="weg" aria-live="polite" style="margin-top:18px"></p>
@@ -210,16 +213,25 @@ footer.voet .aloo-credit{opacity:1!important}
 <section class="stop" id="tape"><div class="tekst">
   <h2>Tape. Label. Paid.</h2>
   <p>Ship on time and the coins come in. Ship late and it costs you.</p>
-  <p class="meer">Pull the tape, print the label, put it on the conveyor. That's one. The next order is already waiting, and some days come with a lot of candles.</p>
+  <p class="meer">Pull the tape, print the label, put it on the conveyor. That's one. The next order is already waiting. Rush orders pay double, if you're quick.</p>
   <button class="knop geel" id="vlug" data-drie type="button">Faster!</button>
   <p class="zeg" id="geteld" aria-live="polite" style="margin-top:18px"></p>
+  <p class="hint"><i></i><span><span class="veeg">Scroll</span> to meet the customers</span></p>
+</div></section>
+
+<section class="stop" id="orders"><div class="tekst">
+  <h2>One mummy, please</h2>
+  <p>No two orders are the same. This one wants a giant bow, that one wants the whole box wrapped like a mummy.</p>
+  <p class="meer">Some people have no idea what they want. You pick two things, and the next day they write that the cat loves the box.</p>
+  <button class="knop geel" id="bon" data-drie type="button">Next, please!</button>
+  <p class="zeg" id="wens" aria-live="polite" style="margin-top:18px"></p>
   <p class="hint"><i></i><span><span class="veeg">Scroll</span> to get a robot</span></p>
 </div></section>
 
 <section class="stop" id="robot"><div class="tekst">
   <h2>Buy a robot</h2>
   <p>It folds and tapes boxes all by itself. Until it gets stuck to one.</p>
-  <p class="meer">Then it's you, the box and a good pull. Orange light? Give it a quick check and it won't come to that. Usually.</p>
+  <p class="meer">It arrives in brown paper and you get to rip that off. After that it's you, a box and a good pull. Orange light? Give it a quick check and it won't come to that. Usually.</p>
   <button class="knop geel" id="trek" data-drie type="button">Pull!</button>
   <p class="zeg" id="los" aria-live="polite" style="margin-top:18px"></p>
   <p class="hint"><i></i><span><span class="veeg">Scroll</span> to get some help</span></p>
@@ -228,7 +240,10 @@ footer.voet .aloo-credit{opacity:1!important}
 <section class="stop" id="help"><div class="tekst">
   <h2>Hire help</h2>
   <p>Joyce picks, packs and tapes next to you. She wants her wage every day, and sometimes a day off.</p>
-  <p class="meer">She has her own table, so your bench stays yours. You pass her orders and she gets on with it. And when the pigeon comes in, she shouts.</p>
+  <p class="meer">Send her on a course and she packs faster. Bring her coffee, because nobody works with an empty mug. Throw her something and she catches it without looking.</p>
+  <p id="ploeg">Need more hands? Dex is so fast he forgets things. Ingrid is slow, and never wrong. She measures everything twice.</p>
+  <button class="knop geel" id="gooijoyce" data-drie type="button">Throw Joyce something</button>
+  <p class="zeg" id="gevangen" aria-live="polite" style="margin-top:18px"></p>
   <p class="hint"><i></i><span><span class="veeg">Scroll</span> to make more room</span></p>
 </div></section>
 
@@ -236,13 +251,15 @@ footer.voet .aloo-credit{opacity:1!important}
   <h2>Knock out a wall</h2>
   <p>More room, more shelves, more orders.</p>
   <p class="meer">You start with one small room. Save your coins, and one morning the wall is gone. Then you start saving for the next one.</p>
+  <p id="grotedag">One evening a very special mail comes in: tomorrow, everybody wants a parcel. Fifty orders. That's The Big Day.</p>
   <p class="hint"><i></i><span><span class="veeg">Scroll</span> to close for the day</span></p>
 </div></section>
 
 <section class="stop" id="evening"><div class="tekst">
   <h2>After closing</h2>
-  <p>See what the day paid. Then decide what to buy next. <b class="doe alleen-raak">Swipe the screen left or right.</b></p>
-  <p class="meer">Buy sneakers, gloves, a faster tape machine, or a can of Panic Pigeon to run longer. Your scrapbook is waiting on the bench for its first sticker.</p>
+  <p>Nine odd customers mail you their jobs, from the Dawdle Tea House to the Hobble Run Club. Sign it, or say no thanks.</p>
+  <p>Then swap your shelves around, because tomorrow people want something else. <b class="doe alleen-raak">Swipe the screen left or right.</b></p>
+  <p class="meer">Do a job right twice and they become a regular. The pigeon writes too. It wants its boxes without tape.</p>
   <div class="blader"><button class="pijl" id="vorige" type="button" aria-label="Previous picture">‹</button><button class="pijl" id="volgende" type="button" aria-label="Next picture">›</button></div>
   <p class="zeg" id="onderschrift" aria-live="polite" style="margin-top:12px;min-height:1.5em"></p>
   <p class="hint"><i></i><span><span class="veeg">Scroll</span> to ride the conveyor</span></p>
@@ -253,10 +270,8 @@ footer.voet .aloo-credit{opacity:1!important}
   <p>Free updates we want to make after launch. Plans, not promises. <b class="doe"><span class="tik">Click</span> one to read more.</b></p>
   <ul class="ook">
     <li><details name="later" open><summary><b>The Parcel Mountain</b> <span>A huge hall, one scanner.</span></summary><p>Parcels up to the ceiling, and you scan them one at a time until the hall is empty. Upgrades make you faster. Alone, or together with a friend.</p></details></li>
-    <li><details name="later"><summary><b>Pack with a friend</b> <span>One warehouse, one wallet.</span></summary><p>Two players, online through Steam. Every upgrade works for both of you. One grabs, one packs. We also want you to throw each other a mug. Catching it is your problem.</p></details></li>
-    <li><details name="later"><summary><b>Your own conveyor belt</b> <span>Laid piece by piece.</span></summary><p>From your bench to the hatch, with every corner where you want it. Laying it again is free. Buy a faster motor in time, because a full belt drops boxes on the floor.</p></details></li>
-    <li><details name="later"><summary><b>More colleagues</b> <span>A second and a third pair of hands.</span></summary><p>They do whole orders while you do yours. Send them on a course and they get better at it. Bring coffee too. Nobody works with an empty mug.</p></details></li>
-    <li><details name="later"><summary><b>A grab arm</b> <span>It takes products off the shelf for you.</span></summary><p>It rides on a rail along the shelf. Add the tape robot, a label robot and your belt, and a box gets from shelf to hatch without you. Until something gets stuck.</p></details></li>
+    <li><details name="later"><summary><b>Pack with a friend</b> <span>One warehouse, one wallet.</span></summary><p>Two players, online through Steam. Throw each other a mug, and catch it if you can. Stick a Fragile label on their back. Or tape them into a box and push them through the hatch. They'll be back.</p></details></li>
+    <li><details name="later"><summary><b>Your own conveyor belt</b> <span>From your bench to the hatch.</span></summary><p>You choose the route and your boxes ride there by themselves. Buy a faster motor in time, because a full belt drops boxes on the floor.</p></details></li>
   </ul>
   <p class="hint"><i></i><span><span class="veeg">Scroll</span> to the next morning</span></p>
 </div></section>
@@ -279,11 +294,13 @@ footer.voet .aloo-credit{opacity:1!important}
 
 <!-- beelden op het computerscherm -->
 <template id="schermen">
-  <i data-b="beelden/rustig.jpg">Your first order.</i>
-  <i data-b="beelden/druk.jpg">A rush order.</i>
+  <i data-b="beelden/mail.jpg" data-smal="beelden/mail-smal.jpg">A job in your mailbox.</i>
+  <i data-b="beelden/avond.jpg" data-smal="beelden/avond-smal.jpg">Seven candles tomorrow. How romantic.</i>
+  <i data-b="beelden/strik.jpg">Is that too much bow?</i>
+  <i data-b="beelden/druk.jpg" data-smal="beelden/druk-smal.jpg">A rush order.</i>
   <i data-b="beelden/taperobot.jpg">Stuck again. Pull!</i>
-  <i data-b="beelden/dagoverzicht.jpg">What the day paid.</i>
-  <i data-b="beelden/plakboek.jpg">A scrapbook full of stickers.</i>
+  <i data-b="beelden/dagoverzicht.jpg" data-smal="beelden/dagoverzicht-smal.jpg">What the day paid.</i>
+  <i data-b="beelden/plakboek.jpg" data-smal="beelden/plakboek-smal.jpg">A scrapbook for your stickers.</i>
 </template>
 
 <script type="module">
@@ -314,12 +331,12 @@ let vrij = 0; const vloei = x => { x = Math.min(1, Math.max(0, x)); return x * x
 const ruimte = (s, meteen) => {
   if (!smal.matches) { if (vrij) { vrij = 0; $('beeld').style.removeProperty('--vrij'); } return 0; }
   const top = i => i === stops.length - 1 && scrollY > maten[i][0] ? koppen[i].getBoundingClientRect().top : koppen[i].offsetTop, n = stops.length - 1, i = Math.min(n, Math.floor(s)), f = s - i;
-  let x = top(i); if (i < n && f > 0) x += (top(i + 1) - x) * (i === 8 ? vloei((f - .76) / .13) : vloei((f - .14) / .72));
-  if (i === 8) x += (hoog * 1.2 - x) * vloei(f / .1) * (1 - vloei((f - .76) / .13));   // de rit over de band is schermvullend
+  let x = top(i); if (i < n && f > 0) x += (top(i + 1) - x) * (i === 9 ? vloei((f - .76) / .13) : vloei((f - .14) / .72));
+  if (i === 9) x += (hoog * 1.2 - x) * vloei(f / .1) * (1 - vloei((f - .76) / .13));   // de rit over de band is schermvullend
   x = Math.max(120, x); vrij = vrij && !meteen ? vrij + (x - vrij) * .22 : x; $('beeld').style.setProperty('--vrij', vrij.toFixed(1) + 'px'); return vrij;
 };
 const toonTekst = s => {                                                                  // de tekst wacht tot de camera er ook is
-  stops.forEach((e, i) => { const d = Math.max(Math.abs(s - i), wereld ? Math.abs(wereld.s - i) : 0), berg = i === 9 && wereld && smal.matches && wereld.s < 9, o = (berg ? vloei((wereld.s - 8.85) / .1) : Math.min(1, Math.max(0, 1.9 - d * 4.2))).toFixed(3); if (e.op === o) return; e.op = o; e.classList.toggle('aan', berg ? o > 0 : d < .4); e.style.setProperty('--op', o); e.firstElementChild.inert = o < .05; });
+  stops.forEach((e, i) => { const d = Math.max(Math.abs(s - i), wereld ? Math.abs(wereld.s - i) : 0), berg = i === 10 && wereld && smal.matches && wereld.s < 10, o = (berg ? vloei((wereld.s - 9.85) / .1) : Math.min(1, Math.max(0, 1.9 - d * 4.2))).toFixed(3); if (e.op === o) return; e.op = o; e.classList.toggle('aan', berg ? o > 0 : d < .4); e.style.setProperty('--op', o); e.firstElementChild.inert = o < .05; });
 };
 const bij = () => {
   const s = Math.max(0, plek()); kop.classList.toggle('ver', s > .4); toonTekst(s);
@@ -362,7 +379,7 @@ if (!raak) {
   };
   const glij = kant => {
     bijhouden(); const naar = volgende(y, kant); if (Math.abs(naar - y) < 1) return;
-    doel = naar; const n = nr = punten().indexOf(doel); if (wereld && !stil && (kant > 0 ? n === 9 || n === 10 : n === 8 || n === 9) && Math.abs(wereld.s - n) > .3) slot(true);
+    doel = naar; const n = nr = punten().indexOf(doel); if (wereld && !stil && (kant > 0 ? n === 10 || n === 11 : n === 9 || n === 10) && Math.abs(wereld.s - n) > .3) slot(true);
     if (!onderweg) requestAnimationFrame(wacht); onderweg = true; weg = nu(); ga();
   };
   const verder = kant => {
@@ -399,7 +416,7 @@ if (!raak) {
 }
 
 // het computerscherm
-const schermen = [...$('schermen').content.children].filter(e => !e.hidden); let sch = 0;
+const schermen = [...$('schermen').content.children].filter(e => !e.hidden); let sch = 0; if (smal.matches) for (const e of schermen) if (e.dataset.smal) e.dataset.b = e.dataset.smal;   // klein scherm: dichterbij gesneden
 let bladerT = 0; const blader = d => { sch = (sch + d + schermen.length) % schermen.length; const e = schermen[sch]; $('onderschrift').textContent = e.textContent; wereld?.toon(new URL(e.dataset.b, location.href).href); if (wortel.classList.contains('plat')) $('beeld').style.backgroundImage = `url(${e.dataset.b})`; };
 // op een telefoon schuift het scherm mee met je vinger
 let schuifX = 0, schuifB = 0, schuifKant = 0; const adres = d => new URL(schermen[(sch + d + schermen.length) % schermen.length].dataset.b, location.href).href;
@@ -415,7 +432,7 @@ if (raak) {
   let start = null;
   const los = afgebroken => { if (!start) return; const b = start; start = null; if (b.kant !== 'x') return; const snel = b.v; schuifNaar(!afgebroken && (Math.abs(b.f) > .25 || Math.abs(snel) > .35 && Math.sign(snel) === Math.sign(b.f)) ? Math.sign(b.f) : 0); };
   addEventListener('touchstart', e => {
-    if (start) return los(true); if (e.touches.length > 1 || rijdt || e.target.closest('a,button,.kop') || Math.abs((wereld ? wereld.s : plek()) - 8) > .15) return;
+    if (start) return los(true); if (e.touches.length > 1 || rijdt || e.target.closest('a,button,.kop') || Math.abs((wereld ? wereld.s : plek()) - 9) > .15) return;
     klaarSchuif(); const { clientX: x, clientY: y } = e.touches[0]; start = { x, y, kant: '', f: 0, v: 0, lx: x, lt: e.timeStamp, t0: e.timeStamp }; for (const d of [-1, 1]) wereld?.laad(adres(d));
   }, { passive: true });
   addEventListener('touchmove', e => {
@@ -431,7 +448,7 @@ if (raak) {
 }
 const verder1 = d => raak ? schuifNaar(d) : blader(d);
 $('vorige').onclick = () => { bladerT = -1; verder1(-1); }; $('volgende').onclick = () => { bladerT = -1; verder1(1); };
-setInterval(() => { if (bladerT >= 0 && Math.round(wereld ? wereld.s : was) === 8 && !document.hidden && ++bladerT % 4 === 0) verder1(1); }, 1000);   // bladert zelf verder tot jij het overneemt
+setInterval(() => { if (bladerT >= 0 && Math.round(wereld ? wereld.s : was) === 9 && !document.hidden && ++bladerT % 4 === 0) verder1(1); }, 1000);   // bladert zelf verder tot jij het overneemt
  $('onderschrift').textContent = schermen[0].textContent;
 
 $('verras').onclick = () => { if (!wereld) return; let n; do n = Math.floor(Math.random() * 8); while (n === $('verras').n); $('verras').n = n; wereld.kies(n); };
@@ -439,19 +456,27 @@ const plat = () => { wereld = null; slot(false); wortel.classList.remove('klaar'
 const duifTerug = () => { $('shoo').disabled = false; $('weg').textContent = ''; };
 const jager = () => { $('weg').textContent = 'It dropped it. Nice shout.'; $('shoo').disabled = true; };
 let dozen = 0; const verstuurd = () => { dozen++; const b = document.createElement('b'); b.textContent = dozen === 1 ? '1 box shipped. ' : dozen + ' boxes shipped. '; $('geteld').replaceChildren(b, dozen * 16 + ' coins.'); };
+$('werp').onclick = () => wereld?.werp();
+const geworpen = ({ soort, reeks, duur }) => setTimeout(() => { $('geworpen').textContent = soort === 'raak' ? (reeks > 1 ? reeks + ' in a row!' : 'In. That counts.') : { bots: 'Off the box. Nobody saw that.', bank: 'Close. It\'s on the bench now.', vloer: 'The floor caught it.', muur: 'That was the shelf.' }[soort]; }, duur * 1000);
+$('bon').onclick = () => wereld?.volgendeBon();
+const wens = ([, naam, zeg]) => $('wens').replaceChildren(Object.assign(document.createElement('b'), { textContent: naam }), zeg);
+$('gooijoyce').onclick = () => wereld?.naarJoyce();
+const joyce = w => { const t = { gooi: '', 1: 'Caught. Without looking.', 2: 'Again. Still not looking.', nogeens: 'She has it. Uh-oh.', bonk: 'Bonk! That one was from Joyce.' }[w]; if (t) $('gevangen').textContent = t; };
 $('vlug').onclick = () => wereld?.vlug();
 $('trek').onclick = () => { if (wereld && !wereld.trek()) $('los').textContent = 'Not stuck. Yet.'; };
 $('shoo').onclick = () => wereld ? wereld.jaag() : jager();
 try {
   if (location.search.includes('plat')) throw 'test zonder 3D';
   const { start } = await import('./3d/magazijn.js');
+  const staat = id => !!$(id) && !$(id).hidden;
   wereld = await start(document.querySelector('#beeld canvas'), {
+    collegas: staat('ploeg'), groteDag: staat('grotedag'),
     gekozen: ([, , naam, zeg]) => { const p = $('gekozen'); p.replaceChildren(Object.assign(document.createElement('b'), { textContent: naam + '. ' }), zeg); },
-    weg: jager, terug: duifTerug, verstuurd, rit: slot, vast: v => { $('los').textContent = v ? 'Stuck. Of course.' : 'Loose. It says thanks. Probably.'; }, kapot: () => plat(),
+    weg: jager, terug: duifTerug, worp: geworpen, bon: wens, joyce, verstuurd, rit: slot, vast: v => { $('los').textContent = v ? 'Stuck. Of course.' : 'Loose. It says thanks. Probably.'; }, kapot: () => plat(),
     stap: s => {
       toonTekst(Math.max(0, plek())); if (wereld) wereld.vrij = ruimte(s);
       if (s < 2.2 && $('shoo').disabled) duifTerug();
-      const nacht = s > 9.2, d = Math.abs(s - (nacht ? 9.5 : 8.56)); zwart.style.opacity = Math.min(1, Math.max(0, 1.7 - d / (nacht ? .11 : .062))).toFixed(3);
+      const nacht = s > 10.2, d = Math.abs(s - (nacht ? 10.5 : 9.56)); zwart.style.opacity = Math.min(1, Math.max(0, 1.7 - d / (nacht ? .11 : .062))).toFixed(3);
       zwart.firstElementChild.textContent = nacht ? 'The next morning.' : 'Some time after launch…'; zwart.firstElementChild.style.opacity = Math.min(1, Math.max(0, 1.9 - d / .05)).toFixed(3);
     },
   });
