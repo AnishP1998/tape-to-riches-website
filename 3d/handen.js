@@ -29,6 +29,16 @@ const greep = (naam, kant) => {
 };
 export const vangOnder = naam => ['sneakers', 'koptelefoon', 'doos'].includes(naam);
 
+// het licht op de huid loopt zacht over de knokkels: elke richting wordt het gemiddelde van zijn buren. De vorm zelf verandert niet
+function gladLicht(g, keer = 3) {
+  const P = g.attributes.position, N = g.attributes.normal, I = g.index.array, bij = new Map(), nr = new Uint16Array(P.count); let n = 0;
+  for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(x => Math.round(x * 1e5)).join(); if (!bij.has(k)) bij.set(k, n++); nr[i] = bij.get(k); }
+  let a = new Float32Array(n * 3); for (let i = 0; i < P.count; i++) { a[nr[i] * 3] += N.getX(i); a[nr[i] * 3 + 1] += N.getY(i); a[nr[i] * 3 + 2] += N.getZ(i); }
+  const norm = v => { for (let i = 0; i < v.length; i += 3) { const l = Math.hypot(v[i], v[i + 1], v[i + 2]) || 1; v[i] /= l; v[i + 1] /= l; v[i + 2] /= l; } }; norm(a);
+  for (let r = 0; r < keer; r++) { const b = a.map(x => x * 2); for (let i = 0; i < I.length; i += 3) for (let k = 0; k < 3; k++) { const v = nr[I[i + k]] * 3, u = nr[I[i + (k + 1) % 3]] * 3; for (let d = 0; d < 3; d++) { b[v + d] += a[u + d]; b[u + d] += a[v + d]; } } norm(b); a = b; }
+  for (let i = 0; i < P.count; i++) N.setXYZ(i, a[nr[i] * 3], a[nr[i] * 3 + 1], a[nr[i] * 3 + 2]); N.needsUpdate = true; g.userData.glad = true;
+}
+
 const EEN = new T.Vector3(1, 1, 1), q1 = new T.Quaternion(), q2 = new T.Quaternion(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3();
 export async function maakHanden(wereld, cam) {
   const maak = async kant => {
@@ -38,7 +48,7 @@ export async function maakHanden(wereld, cam) {
         for (const t of c.tracks) if (t.name.startsWith('pols.')) t.name = 'polsclip.quaternion';
       }
     });
-    w.traverse(m => { m.castShadow = false; });
+    w.traverse(m => { m.castShadow = false; if (m.isMesh && !m.geometry.userData.glad && m.geometry.attributes.position.count > 3000) gladLicht(m.geometry); });
     const bot = n => w.getObjectByName(n), arm = bot('onderarm'), pols = bot('pols'), half = bot('pols_h'), hulp = new T.Object3D(); hulp.name = 'polsclip'; w.children[0].add(hulp);
     const h = { kant, w, arm, pols, half, hulp, basis: arm.quaternion.clone(), naarPols: pols.position.clone(), plek: new T.Vector3(), draai: new T.Quaternion(), vanP: new T.Vector3(), vanQ: new T.Quaternion(), modus: 'weg', wissel: 9, duur: .3, gezet: false, vast: 0, elleboog: new T.Vector3() };
     laag(h, h.plek, h.draai); w.visible = false; wereld.add(w); return h;

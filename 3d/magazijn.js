@@ -6,6 +6,7 @@ import { maakHanden, kijkQ } from './handen.js';
 import { maakBonnen } from './bonnen.js';
 import { maakGooien } from './gooien.js';
 import { maakPloeg } from './ploeg.js';
+import { maakJoyceWerk } from './joycewerk.js';
 
 const klem = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), meng = (a, b, f) => a + (b - a) * f;
 const zacht = f => (f = klem(f), f * f * (3 - 2 * f)), deel = (s, a, b) => zacht((s - a) / (b - a));
@@ -225,7 +226,8 @@ export async function start(canvas, haak) {
   const tafel = model('collega_tafel', -3.65, 0, .2, -90); wereld.add(tafel);
   const plaat = await new T.TextureLoader().loadAsync(new URL('./joyce.jpg', import.meta.url).href); plaat.flipY = false; plaat.colorSpace = T.SRGBColorSpace;
   const joyce = await figuur('collega', plaat), duif = await figuur('duif'); wereld.add(joyce, duif);
-  doosJ.position.copy(V(-3.59, .705, -.08)); doosJ.rotation.y = 90 * rad; doosJ.scale.setScalar(.92);
+  doosJ.position.copy(V(-3.59, .702, -.08)); doosJ.rotation.y = Math.PI;                 // maat en plek uit het spel: daar zijn haar handen op gemaakt
+  const werkJ = maakJoyceWerk(wereld, { joyce, doosJ, tafel }); setTimeout(() => werkJ.laad().catch(f => console.warn('Joyce pakt niet in:', f)), 1500);
 
   // ---------- jouw handen, de taperol, en wat er verder in de doos gaat ----------
   const hand = await maakHanden(wereld, cam), { links, rechts } = hand, tapeRol = new T.Group(), tr = model('tape_rol'); tr.rotation.z = Math.PI / 2; tapeRol.add(tr); tapeRol.scale.setScalar(.85); wereld.add(tapeRol);
@@ -315,7 +317,7 @@ export async function start(canvas, haak) {
   function kies(nr) { if (nr !== gekozen && q > .1) straks = nr; else gekozen = nr; zelf = true; haak.gekozen?.(PRODUCTEN[nr]); }
   let kopDraai = 0, hadVast = 0, zit = 0, voorbij = false, landT = -9, haast = false; const trek = () => { if (vastNog <= 0) return false; vastNog = Math.min(vastNog, .7); return true; };
   function werp(mik) { if (s < 1.7 || s > 2.35 || t2 < .9) return; const u = gooien.gooi(mik); if (u) haak.worp?.(u); }
-  function naarJoyce() { if (s < 5.7 || s > 6.35) return; joyceF = 0; t6 = 3.2; if (gooien.naarJoyce()) haak.joyce?.('gooi'); }
+  function naarJoyce() { if (s < 5.7 || s > 6.35) return; t6 = Math.max(t6, 3.2); if (gooien.naarJoyce()) haak.joyce?.('gooi'); }
   function jaag() { if (weggejaagd || s < 2.5) return; weggejaagd = true; wegTijd = tijd; haak.weg?.(); }
   let weg = 0, rolt = 0, qT = 0, q = 0, straks = null, t2 = 0, t4 = 0, t6 = 0, t9 = 0, joyceF = 1, huppel = -9, hint = -9, hintNr = 0, volg = 0, klok = 0, vastNog = 0, hangt = 0, ronde = -1;
 
@@ -409,10 +411,9 @@ export async function start(canvas, haak) {
     // stap 6: Joyce
     const j = s > 9.5 ? 1 : klem((s - 5.35) / .3); tafel.visible = j > 0; tafel.scale.setScalar(Math.max(.01, veer(j))); joyce.visible = s > 9.5 || s > 5.55; doosJ.visible = j > .8;
     if (joyce.visible) {
-      t6 = s > 5.72 && s < 6.4 || s > 9.7 ? t6 + dt : 0; const zwaait = t6 > 0 && t6 % 13 < 3 && !gooien.joyceBezig; joyceF = meng(joyceF, zwaait ? 1 : 0, 1 - Math.exp(-dt * 6)); joyce.speel(zwaait ? 'zwaai' : 'inpakken', false, .4); joyce.position.copy(V(meng(-2.975, -2.75, joyceF), 0, meng(-.08, .02, joyceF)));
-      const naarJou = Math.atan2(cam.position.x - joyce.position.x, cam.position.z - joyce.position.z), kijkt = -90 * rad + ((naarJou + 90 * rad + Math.PI) % (2 * Math.PI) - Math.PI) * joyceF; joyce.rotation.y = kijkt; const op = s > 9.5 ? 1 : veer((s - 5.55) / .25); joyce.scale.setScalar(Math.max(.01, op)); joyce.mixer.update(dt); gooien.joyceWerk(joyce, dt, rustig, w => haak.joyce?.(w));
-      const c2 = tijd % 6; doosJ.stand(joyceF > .5 ? 0 : klem((c2 - 1.5) / 1), joyceF > .5 ? 0 : klem((c2 - 3) / 1), 0);
-    }
+      const hier = s > 5.72 && s < 6.4 || s > 9.7, vangt = gooien.joyceBezig; if (hier && !t6) werkJ.groet(); t6 = hier ? t6 + dt : 0; gooien.herstel(); const zwaait = werkJ.beweeg(dt, hier, vangt, rustig); joyceF = meng(joyceF, zwaait ? 1 : 0, 1 - Math.exp(-dt * (vangt ? 11 : 6))); joyce.position.copy(V(meng(-2.975, -2.75, joyceF), 0, meng(-.08, .02, joyceF)));
+      const naarJou = Math.atan2(cam.position.x - joyce.position.x, cam.position.z - joyce.position.z), kijkt = -90 * rad + ((naarJou + 90 * rad + Math.PI) % (2 * Math.PI) - Math.PI) * joyceF; joyce.rotation.y = kijkt; const op = s > 9.5 ? 1 : veer((s - 5.55) / .25); joyce.scale.setScalar(Math.max(.01, op)); joyce.mixer.update(dt); werkJ.volg(); gooien.joyceWerk(joyce, dt, rustig, w => haak.joyce?.(w));
+    } else { t6 = 0; gooien.stopJoyce(); }
 
     ploeg.werk(dt, s, rustig);
     // dozen rollen achter elkaar over de baan, onder de scanner door naar het luik
@@ -542,18 +543,18 @@ export async function start(canvas, haak) {
     if (vastNog > .15 && vastNog < 4.3 && s > 4.8 && s < 5.6) { doos2.updateMatrixWorld(true); for (const h of hand.beide) hand.vlak(h, 'trek', opDoos(doos2, .25 * h.kant, .2, -.06), V(h.kant, 0, 0).applyQuaternion(doos2.quaternion), V(0, .2, 1).applyQuaternion(doos2.quaternion), 'reiken', { duur: .35, ruim: .055 }); }
 
     // Joyce zwaait, jij zwaait terug
-    if (t6 > .7 && t6 < 2.9 && !gooien.joyceBezig && s > 5.72 && s < 6.4) { const w = Math.sin(t6 * 9.5) * .34; hand.stuur(rechts, 'zwaai', hand.inKamer((staand && klaar.vrij ? .19 : .27) + w * .05, staand ? (klaar.vrij ? -.15 : -.1) : -.2, .56), Q1.copy(hand.camQ).multiply(kijkQ(c(w, 1, .12), c(0, -.12, -1).negate().multiplyScalar(-1))), 'reiken', { duur: .4, los: true, vast: .5 }); }
+    if (t6 > .7 && t6 < 2.9 && werkJ.c < 2.9 && !rustig && !gooien.joyceBezig && s > 5.72 && s < 6.4) { const w = Math.sin(t6 * 9.5) * .34; hand.stuur(rechts, 'zwaai', hand.inKamer((staand && klaar.vrij ? .17 : .23) + w * .06, staand ? (klaar.vrij ? -.17 : -.13) : -.21, .62), Q1.copy(hand.camQ).multiply(kijkQ(c(w, 1, .12), c(0, -.12, -1).negate().multiplyScalar(-1))), 'label_aandrukken', { duur: .4, los: true, vast: 1 }); }
 
     // de volgende ochtend: proost
     beker.visible = s > 9.55; if (beker.visible) { const hef = .5 - .5 * Math.cos(klem((tijd % 7) / 2.6) * Math.PI * 2); P1.copy(hand.inKamer(staand ? .1 : .2, (staand ? -.13 : -.22) + hef * .07, .58)); Q1.copy(yaw).multiply(Q2.setFromAxisAngle(A.set(1, 0, 0), hef * .22)); legNeer(beker, P1, Q1, 25); hand.pak(rechts, 'proost', 'mok', P1, Q1, 'houd_mok', { duur: .4 }); }
     // punt 5: elke bestelling anders
     bonnen.werk(dt, p0 < 4.5 || p0 > 5.6 ? 0 : deel(p0, 4.56, 4.8) * (1 - deel(p0, 5.22, 5.48)), p0 > 4.7 && p0 < 5.2, tijd, mx0, my0, rustig, b => haak.bon?.(b));
 
-    if (gooien.zwaait) gooien.zwaai();
+    if (gooien.zwaait) gooien.zwaai(); gooien.worp(dt);
     hand.werk(dt);
   }
 
-  const klaar = { vrij: 0, ploeg, hand, doos, doos2, zet(x) { if (Math.abs(x - doel) > 1.5) s = naarS(p0 = x); doel = x; }, spring(x) { doel = p0 = x; s = naarS(x); }, kies, jaag, toon, schuif, laad, trek, werp, naarJoyce, bonnen, gooien, volgendeBon: () => bonnen.volgende(), vlug() { haast = true; }, get s() { return p0; }, wereld, cam, gl,
+  const klaar = { vrij: 0, ploeg, joyce, werkJ, hand, doos, doos2, zet(x) { if (Math.abs(x - doel) > 1.5) s = naarS(p0 = x); doel = x; }, spring(x) { doel = p0 = x; s = naarS(x); }, kies, jaag, toon, schuif, laad, trek, werp, naarJoyce, bonnen, gooien, volgendeBon: () => bonnen.volgende(), vlug() { haast = true; }, get s() { return p0; }, wereld, cam, gl,
     teken(dt = .016) {
       tijd += dt; const stap = doel - p0, weg = Math.abs(stap), heen = stap > 0, glad = 1 - Math.exp(-dt * 7);
       // over de band en door de nacht: altijd in hetzelfde rustige tempo, hoe hard je ook scrolt

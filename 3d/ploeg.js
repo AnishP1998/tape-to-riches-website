@@ -1,10 +1,11 @@
 // De ploeg op de website: Dex loopt met een doos en vergeet waarheen, Ingrid meet alles twee keer. Plus het krijtbord van de avond voor de Grote Dag.
 // De twee modellen komen pas als de pagina er al staat, dus het openen wordt er niet trager van. Lukt het laden niet, dan is alleen Joyce er.
 import * as T from './three.min.js';
-import { V, rad, model, blok, figuur } from './wereld.js';
+import { V, rad, model, blok, smelt, figuur } from './wereld.js';
 
 const klem = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), zacht = f => (f = klem(f), f * f * (3 - 2 * f));
 const veer = f => (f = klem(f), f === 1 ? 1 : 1 - Math.exp(-6 * f) * Math.cos(f * 11));
+const DOOS = [.488, .36, .44];                                                                // zijn handen zitten 50 cm uit elkaar
 const LOOP = 1.1;                                                                          // meter per tel waarbij de voeten van lopen_doos niet glijden
 // per plek: Dex loopt heen en weer tussen a en b, Ingrid staat bij haar doos te meten
 const PLEK = {
@@ -13,8 +14,8 @@ const PLEK = {
 };
 
 export function maakPloeg(wereld, { vlek, collegas, groteDag, plaats }) {
-  const groep = new T.Group(); wereld.add(groep); let dex = null, ingrid = null, doosD, lint, stapel, sch1, sch2, punt, handL, handR, t = 0, tI = 0, pop = 0, nu = null;
-  const p1 = new T.Vector3(), p2 = new T.Vector3();
+  const groep = new T.Group(); wereld.add(groep); let dex = null, ingrid = null, doosD, lint, stapel, sch1, sch2, punt, hoofd, hoofdQ = null, t = 0, tI = 0, pop = 0, nu = null;
+  const p1 = new T.Vector3(), p2 = new T.Vector3(), q = new T.Quaternion(), OP = new T.Vector3(0, 1, 0);
 
   async function haal(naam) {
     const [glb, plaat] = await Promise.all([fetch(new URL(`./ploeg/${naam}.glb`, import.meta.url)).then(r => { if (!r.ok) throw Error(naam + ' ' + r.status); return r.arrayBuffer(); }), new T.TextureLoader().loadAsync(new URL(`./ploeg/${naam}.jpg`, import.meta.url).href)]);
@@ -22,10 +23,10 @@ export function maakPloeg(wereld, { vlek, collegas, groteDag, plaats }) {
   }
   async function laad() {
     const d = await haal('dex'), i = await haal('ingrid');
-    doosD = model('karton_doos', 0, 0, 0, 0, [.44, .34, .36]); stapel = new T.Group(); stapel.add(model('karton_doos', 0, 0, 0, 4, [.5, .44, .44]), model('karton_doos', 0, .443, 0, -5, [.42, .32, .36]));
-    lint = blok(0, 0, 0, 1, .004, .022, 0xF2C53A); lint.castShadow = false; sch1 = vlek([[0, 0, .4, .3, .16]], 1.2, 1.2); sch2 = vlek([[0, 0, .5, .44, .12]], 1.4, 1.4);
-    punt = d.getObjectByName('punt_doos'); handL = i.getObjectByName('handL'); handR = i.getObjectByName('handR');
-    d.speel('lopen_doos'); i.speel('meten'); groep.add(d, i, doosD, stapel, lint, sch1, sch2); dex = d; ingrid = i; groep.visible = false;
+    doosD = model('karton_doos', 0, 0, 0, 0, DOOS); stapel = new T.Group(); stapel.add(model('karton_doos', 0, 0, -.02, 4, [.5, .43, .44]), model('karton_doos', 0, .43, -.01, -5, [.45, .37, .4]), model('karton_doos', 0, .8, 0, 0, [.4, .22, .3]));      // de bovenste zit op 1,02 m: daar zijn haar handen op gemaakt
+    { const g = new T.Group(); g.add(blok(0, 1.0225, 0, .408, .003, .022, 0xF2C53A)); for (const k of [-1, 1]) g.add(blok(k * .2025, .975, 0, .003, .098, .022, 0xF2C53A)); for (let i = -9; i <= 9; i++) g.add(blok(i * .02, 1.0243, i % 5 ? .006 : .003, .0022, .001, i % 5 ? .008 : .014, 0x2B2622)); lint = smelt(g); lint.position.z = -.065; lint.traverse(m => { m.castShadow = false; }); stapel.add(lint); } sch1 = vlek([[0, 0, .4, .3, .16]], 1.2, 1.2); sch2 = vlek([[0, 0, .5, .44, .12]], 1.4, 1.4);
+    punt = d.getObjectByName('punt_doos'); hoofd = i.getObjectByName('head');
+    d.speel('lopen_doos'); i.speel('meten'); groep.add(d, i, doosD, stapel, sch1, sch2); dex = d; ingrid = i; groep.visible = false;
   }
   if (collegas) setTimeout(() => laad().catch(f => console.warn('Zonder Dex en Ingrid:', f)), 1800);
 
@@ -50,11 +51,10 @@ export function maakPloeg(wereld, { vlek, collegas, groteDag, plaats }) {
     dex.position.copy(V(van[0] + (naar[0] - van[0]) * f, 0, van[1] + (naar[1] - van[1]) * f)); dex.rotation.y = h0 + draai * Math.PI + (f < 1 || draai > 0 ? 0 : Math.sin(klem((u - T1) / PAUZE) * Math.PI * 2) * .3); dex.scale.setScalar(Math.max(.01, groot));
     const staat = rustig || f === 1 && draai === 0; dex.speel(staat ? 'doos_tillen' : 'lopen_doos', staat, .22); const st = dex.clip.doos_tillen;         // stilstaan = de laatste houding van het optillen: rechtop, doos vast
     if (staat) { st.paused = false; st.time = st.getClip().duration - .01; st.timeScale = 0; } dex.clip.lopen_doos.timeScale = f < 1 ? vaart / LOOP : .9; dex.mixer.update(dt);
-    dex.updateMatrixWorld(true); punt.getWorldPosition(p1); doosD.position.copy(p1); doosD.rotation.y = dex.rotation.y; doosD.scale.set(.44, .34, .36).multiplyScalar(Math.max(.01, groot)); sch1.position.copy(dex.position).setY(.008); sch1.rotation.z = dex.rotation.y; sch1.scale.setScalar(groot);
+    dex.updateMatrixWorld(true); punt.getWorldPosition(p1); doosD.position.copy(p1); doosD.rotation.y = dex.rotation.y; doosD.scale.set(...DOOS).multiplyScalar(Math.max(.01, groot)); sch1.position.copy(dex.position).setY(.008); sch1.rotation.z = dex.rotation.y; sch1.scale.setScalar(groot);
     // Ingrid: meten, even rechtop, nog een keer meten
-    ingrid.position.copy(V(P.ingrid[0], 0, P.ingrid[1])); ingrid.rotation.y = P.kijkt * rad; ingrid.scale.setScalar(Math.max(.01, groot)); const c = tI % 7, meet = rustig || c < 2.4 || c > 3.4 && c < 5.8; ingrid.speel(meet ? 'meten' : 'rust', false, .35); ingrid.mixer.update(dt); ingrid.updateMatrixWorld(true);
-    p1.set(0, 0, .46).applyAxisAngle(new T.Vector3(0, 1, 0), ingrid.rotation.y); stapel.position.copy(ingrid.position).add(p1); stapel.rotation.y = ingrid.rotation.y; stapel.scale.setScalar(Math.max(.01, groot)); sch2.position.copy(stapel.position).setY(.008); sch2.rotation.z = ingrid.rotation.y; sch2.scale.setScalar(groot);
-    handL.getWorldPosition(p1); handR.getWorldPosition(p2); lint.visible = meet && groot > .98; lint.position.addVectors(p1, p2).multiplyScalar(.5); lint.scale.x = p1.distanceTo(p2); lint.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), p2.clone().sub(p1).normalize());
+    ingrid.position.copy(V(P.ingrid[0], 0, P.ingrid[1])); ingrid.rotation.y = P.kijkt * rad; ingrid.scale.setScalar(Math.max(.01, groot)); const c = tI % 7, meet = rustig || c < 2.4 || c > 3.4 && c < 5.8; if (hoofdQ) hoofd.quaternion.copy(hoofdQ); ingrid.speel(meet ? 'meten' : 'rust', false, .35); ingrid.mixer.update(dt); hoofdQ = hoofd.quaternion.clone(); if (meet && !rustig) hoofd.quaternion.multiply(q.setFromAxisAngle(OP, Math.sin(tI * 1.9) * .16)); ingrid.updateMatrixWorld(true);      // haar blik gaat langs het lint
+    p1.set(0, 0, .45).applyAxisAngle(OP, ingrid.rotation.y); stapel.position.copy(ingrid.position).add(p1); stapel.rotation.y = ingrid.rotation.y; stapel.scale.setScalar(Math.max(.01, groot)); sch2.position.copy(stapel.position).setY(.008); sch2.rotation.z = ingrid.rotation.y; sch2.scale.setScalar(groot);
   }
-  return { werk, get er() { return !!dex; }, get punten() { return { p1, p2, handL, handR, ingrid, dex, doosD, stapel }; }, PLEK };
+  return { werk, get er() { return !!dex; }, get punten() { return { p1, p2, ingrid, dex, doosD, stapel }; }, PLEK };
 }
